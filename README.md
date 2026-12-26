@@ -47,6 +47,11 @@ From episode 8 the policy desk searches a library of travel policies with small 
 your CPU. The first run downloads them from Hugging Face (about 70 MB for `thenlper/gte-small`). On Linux,
 `requirements.txt` takes torch from PyTorch's CPU-only index.
 
+From episode 24 traces can go to [Langfuse Cloud](https://cloud.langfuse.com) (the free Hobby tier is enough: a full
+`ep24 run` sends about 150 units of its 50,000 a month). Put `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and
+`LANGFUSE_HOST` in `.env` and run `python cli.py ep24 check-cloud`. Without them every episode still runs, with the
+traces kept in memory.
+
 `cli.py` checks today's OpenRouter spend before it makes any model call and stops at $2.50
 (`YATRA_STOP_AT` changes the limit).
 
@@ -77,6 +82,7 @@ your CPU. The first run downloads them from Hugging Face (about 70 MB for `thenl
 | ep21 | AI System Design: backpressure, bulkheads and CQRS. YatraDesk as a FastAPI app on a mock model ($0), hit with an open-loop load test at 500 req/s: the naive app (one shared pool, an unlimited queue, ingestion inside the request) against the protected one (a bulkhead per path, bounded queues that shed with 429 + `Retry-After`, a timeout on the RAG search, and the write path split off into a queue and its own worker pool); p50 / p95 / error-rate tables for overload, RAG hanging and a bulk import; graceful shutdown with `RunControl.request_drain()` | `python cli.py ep21 load [--only overload\|rag-down\|bulk-ingest] [--seconds 20]`, `python cli.py ep21 drain`, `uvicorn app:app --port 8830` |
 | ep22 | Deploy LangGraph with FastAPI + Docker: our own MIT image (two stages, `python:3.12-slim`, 82 MB of content, a non-root user, a read-only file system, a healthcheck), `docker compose` with Postgres, config from the environment only (the key never enters the image), LangGraph as a library inside the app with a `PostgresSaver`, a booking paused for approval that survives `docker compose restart app`, and SIGTERM mid-booking drained at a step boundary (`RunControl`, hooked on the signal, not on uvicorn's late lifespan shutdown) and resumed | `docker compose --profile app up -d --build`, `python cli.py ep22 inspect`, `python cli.py ep22 restart`, `python cli.py ep22 sigterm` |
 | ep23 | The saga pattern: search → hold → charge → email, step 4 fails for good and the compensations run newest first (refund, then release the seat), each step and each compensation with an idempotency key; LangGraph checkpoints + `error_handler` returning `Command(goto="compensate")`, `RetryPolicy` only for transient errors; a real process crash right after the payment, resumed from Postgres by another process (1 payment with keys, 2 without); the same saga in the Functional API (`@entrypoint` / `@task`) and its re-run warning | `python cli.py ep23 run [--fail-email] [--flaky-email 2] [--functional]`, `python cli.py ep23 crash [--no-keys] [--functional]` |
+| ep24 | Observability: every booking as one OpenTelemetry trace (the request, each model call, each tool call) from a LangChain callback we write by hand, tokens and dollars per request, p50 / p95 latency by hand, a stand-in user's thumbs as feedback scores; the spans kept in memory, printed, or sent over OTLP/HTTP (our own exporter: one endpoint, one Basic-auth header) to **Langfuse Cloud**; then Langfuse's one-line `CallbackHandler` and `create_score()`. Without keys everything runs offline | `python cli.py ep24 run [--export memory\|console\|langfuse]`, `python cli.py ep24 sdk --trips T-05`, `python cli.py ep24 check-cloud` |
 
 Real runs, timings, costs and API notes for episodes 1–7: [`docs/milestone1-results.md`](docs/milestone1-results.md),
 for episodes 8–12 (with every metric table): [`docs/milestone2-results.md`](docs/milestone2-results.md),
@@ -147,6 +153,7 @@ and for episodes 18–23 (gateway faults, caching costs, load tests, the saga's 
 | `service.py` | ep22: the deployed API: ep21's app + `/bookings` on a `PostgresSaver`, drained on shutdown |
 | `Dockerfile`, `.dockerignore`, `requirements-app.txt` | ep22: the image: two stages, non-root, no torch, only the files it needs |
 | `saga.py` | ep23: the booking saga as a graph (error handlers → compensate) and in the Functional API, the in-memory and Postgres ledgers, the crash |
+| `observability.py` | ep24: `TraceRecorder` (LangChain callbacks → OpenTelemetry spans, cost per request), the exporters (memory, console, Langfuse over OTLP), `summary()` with p50/p95, feedback scores, `check_cloud()` |
 | `budget.py` | the daily spend guard |
 | `fake_llm.py` | the scripted model for tests |
 

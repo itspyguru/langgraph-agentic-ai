@@ -88,6 +88,9 @@
     python cli.py ep23 run [--fail-email]   the booking saga: step 4 fails, refund then release ($0)
     python cli.py ep23 run --functional     the same saga with @entrypoint / @task
     python cli.py ep23 crash [--no-keys]    a process dies after the payment, another resumes it (Postgres)
+    python cli.py ep24 run [--export console|langfuse]   10 bookings traced: cost, tokens, p50/p95, thumbs
+    python cli.py ep24 sdk --trips T-05     the same with Langfuse's own CallbackHandler (needs the keys)
+    python cli.py ep24 check-cloud          are the Langfuse Cloud keys right? sends one trace + one score
 """
 import argparse
 import json
@@ -1825,6 +1828,68 @@ def ep23(args):
     print(f"   payments: {len(records['payments'])} (keys {'off' if args.no_keys else 'on'})")
 
 
+def ep24(args):
+    import observability
+    if args.mode == "check-cloud":
+        result = observability.check_cloud()
+        if not result["configured"]:
+            print("   PENDING: no Langfuse keys in .env (LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_HOST)")
+            return
+        print(f"   host: {result['host']}, keys accepted: {result['auth']}")
+        if result["auth"]:
+            print(f"   sent one trace + one score: {result['trace_url']}")
+        return
+    import react_agent
+    import tools
+    export = args.export
+    if args.mode == "sdk" and not observability.langfuse_configured():
+        print("   PENDING: Langfuse's CallbackHandler needs the keys in .env; try --export memory with `ep24 run`")
+        return
+    provider, memory = observability.make_provider("memory" if args.mode == "sdk" else export)
+    tracer = provider.get_tracer("yatradesk.ep24")
+    extra = []
+    client = None
+    if args.mode == "sdk" or export == "langfuse":
+        client = observability.langfuse_client()
+    if args.mode == "sdk":
+        from langfuse.langchain import CallbackHandler
+        extra = [CallbackHandler()]
+    requests = []
+    for trip_id in args.trips:
+        tools.reset()
+        agent = react_agent.build_agent("middleware", "tool")
+        state, request = observability.run_traced(agent, TRIPS[trip_id]["text"], tracer, "booking",
+                                                  TRIPS[trip_id]["traveller"], session=f"ep24-{trip_id}",
+                                                  extra_callbacks=extra)
+        result = (state or {}).get("structured_response")
+        request.feedback = observability.thumbs(result)
+        if client is not None and export == "langfuse":
+            observability.send_feedback(client, request, comment=trip_id)
+        status = result.status if result else (request.error or "no answer")
+        print(f"   {trip_id} {status:<14} {request.model_calls} model / {len(request.tool_calls):>2} tool calls  "
+              f"{request.tokens_in:>6} in {request.tokens_out:>5} out  ${request.cost:.5f}  {request.seconds:5.1f} s  "
+              f"thumbs {'up' if request.feedback else 'down'}  trace {request.trace_id[:12]}", flush=True)
+        requests.append(request)
+    provider.force_flush()
+    if client is not None:
+        client.flush()
+    spans = memory.get_finished_spans()
+    numbers = observability.summary(requests)
+    print(f"== {numbers['requests']} requests, {numbers['errors']} errors, {len(spans)} spans "
+          f"({len(spans) / len(requests):.1f} per request), {numbers['rated']} feedback scores")
+    print(f"   cost: ${numbers['cost_total']:.5f} in all, ${numbers['cost_per_request']:.5f} per request, "
+          f"p95 ${numbers['cost_p95']:.5f}")
+    print(f"   tokens per request {numbers['tokens_per_request']:.0f}, model calls per request "
+          f"{numbers['model_calls_per_request']:.1f}")
+    print(f"   latency p50 {numbers['p50_seconds']:.1f} s, p95 {numbers['p95_seconds']:.1f} s")
+    print(f"   thumbs up {numbers['thumbs_up']}/{numbers['rated']}")
+    units = len(spans) + numbers["rated"]
+    if export == "langfuse" or args.mode == "sdk":
+        print(f"   sent to Langfuse: about {units} units (spans + scores) of the free tier's 50,000 a month")
+    save_json(f"ep24-{args.mode}.json", {"summary": numbers, "spans": len(spans),
+                                         "requests": [vars(request) for request in requests]})
+
+
 @contextmanager
 def saga_graph(args):
     import saga
@@ -2042,6 +2107,12 @@ def main():
     twentythree.add_argument("--thread")
     twentythree.set_defaults(func=ep23, real=False)
 
+    twentyfour = commands.add_parser("ep24", help="observability: cost, tokens, p95, OpenTelemetry, Langfuse Cloud")
+    twentyfour.add_argument("mode", choices=["run", "sdk", "check-cloud"])
+    twentyfour.add_argument("--trips", nargs="+", default=[f"T-{n:02d}" for n in range(1, 11)])
+    twentyfour.add_argument("--export", default="memory", choices=["memory", "console", "langfuse"])
+    twentyfour.set_defaults(func=ep24, real=True)
+
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")
     picture.set_defaults(func=draw, real=False)
@@ -2060,6 +2131,8 @@ def main():
     if args.command == "ep17" and args.mode != "run":
         args.real = False
     if args.command == "ep16" and args.mode in ("privileges", "sandbox", "mcp-pin", "mcp-check", "audit", "secrets"):
+        args.real = False
+    if args.command == "ep24" and args.mode == "check-cloud":
         args.real = False
     if args.real:
         spent = budget.guard()   # stop before any model call if today's spend is too high
