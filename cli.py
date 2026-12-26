@@ -24,6 +24,11 @@
     python a2a_policy.py                    (ep07: the policy desk as an A2A service, second terminal)
     python cli.py ep07 orchestrate T-10 --policy a2a   policy questions go over A2A
     python cli.py ep07 handoff T-05         the front desk hands the chat to the booking desk
+    python cli.py ep08 index                parse, chunk, add context, embed, store: only files that changed
+    python cli.py ep08 search "lounge?"     the closest chunks, by vector search in pgvector
+    python cli.py ep08 ask "lounge?"        an answer with citations, and the citation check
+    python cli.py ep08 desk "lounge?"       ep07's policy desk agent, now searching the library
+    python cli.py ep08 explain "lounge?"    does Postgres really use the HNSW index?
 """
 import argparse
 import time
@@ -272,6 +277,61 @@ def ep07(args):
     print(f"   {seconds:.1f} s, ${meter.cost:.5f}")
 
 
+def ep08(args):
+    import kb
+    import rag
+    conn = kb.connect()
+    if args.mode == "index":
+        counts = kb.reindex(conn, contextual=not args.no_context)
+        spend = counts.pop("spend")
+        print(f"   {counts}")
+        print(f"   context lines: {spend}")
+        return
+    if args.mode == "explain":
+        query = "EXPLAIN (GENERIC_PLAN, COSTS OFF) SELECT id FROM policy_chunks ORDER BY embedding <=> $1 LIMIT 10"
+        for seqscan in ("on", "off"):
+            conn.execute(f"SET enable_seqscan = {seqscan}")
+            print(f"   enable_seqscan = {seqscan}:")
+            for row in conn.execute(query).fetchall():
+                print("     ", row["QUERY PLAN"])
+        return
+    if args.mode == "search":
+        start = time.perf_counter()
+        kb.embedder()
+        print(f"   embedding model loaded in {time.perf_counter() - start:.1f} s")
+        start = time.perf_counter()
+        sections = rag.retrieve(conn, args.text, k=args.k)
+        seconds = time.perf_counter() - start
+        for section in sections:
+            print(f"   {section['score']:.3f}  {section['section_id']:<48} {section['text'][:60]}")
+        print(f"   {seconds * 1000:.0f} ms")
+        return
+    if args.mode == "ask":
+        start = time.perf_counter()
+        result = rag.answer(conn, args.text)
+        seconds = time.perf_counter() - start
+        print(f"\n{result['answer']}\n")
+        print(f"   sections found: {result['sections'][:5]}")
+        print(f"   parents sent:   {result['parents']}")
+        print(f"   cited:          {result['cited']}")
+        print(f"   made up:        {result['made_up_citations']}")
+        stats = result["stats"]
+        print(f"   {stats['tokens_in']} in / {stats['tokens_out']} out tokens, {seconds:.1f} s, ${stats['cost']:.5f}")
+        return
+    import multi_agent
+    meter = llm_meter()
+    start = time.perf_counter()
+    agent = multi_agent.make_policy_agent()
+    state = agent.invoke({"messages": [("user", args.text)]}, config={"callbacks": [meter], "recursion_limit": 100})
+    seconds = time.perf_counter() - start
+    print(f"\n{state['messages'][-1].content}\n")
+    for message in state["messages"]:
+        for call in getattr(message, "tool_calls", None) or []:
+            print(f"   tool: {call['name']}({call['args']})")
+    print(f"   {meter.calls} model calls, {meter.tokens_in} in / {meter.tokens_out} out, {seconds:.1f} s,"
+          f" ${meter.cost:.5f}")
+
+
 def draw(args):
     import trip_graph
     picture = trip_graph.graph.get_graph()
@@ -350,11 +410,20 @@ def main():
     seven.add_argument("--policy", choices=["local", "a2a"], default="local")
     seven.set_defaults(func=ep07, real=True)
 
+    eight = commands.add_parser("ep08", help="RAG over the travel policies: pgvector, parent-child, citations")
+    eight.add_argument("mode", choices=["index", "search", "ask", "desk", "explain"])
+    eight.add_argument("text", nargs="?", default="Can I expense airport lounge access?")
+    eight.add_argument("--k", type=int, default=5)
+    eight.add_argument("--no-context", action="store_true", help="index without the model's context lines")
+    eight.set_defaults(func=ep08, real=True)
+
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")
     picture.set_defaults(func=draw, real=False)
 
     args = parser.parse_args()
+    if args.command == "ep08" and args.mode in ("search", "explain"):
+        args.real = False   # no model call: embeddings run on our CPU
     if args.real:
         spent = budget.guard()   # stop before any model call if today's spend is too high
         print(f"OpenRouter spend today: ${spent:.4f}")

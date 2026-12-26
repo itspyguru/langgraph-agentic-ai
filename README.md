@@ -36,12 +36,16 @@ pytest -q                         # all tests, no key needed
 From episode 4 the agent's memory lives in Postgres. You need [Docker](https://docs.docker.com/get-docker/):
 
 ```bash
-docker compose up -d postgres     # Postgres 17 + pgvector on localhost:5433
+docker compose up -d postgres     # Postgres 17 + pgvector 1.0 on localhost:5433
 docker compose down               # stop it (add -v to delete the data too)
 ```
 
 Episode 6's third-party MCP server (`mcp-server-time`) is started with `uvx`, which comes with
 [uv](https://docs.astral.sh/uv/).
+
+From episode 8 the policy desk searches a library of travel policies with small embedding models that run on
+your CPU. The first run downloads them from Hugging Face (about 70 MB for `thenlper/gte-small`). On Linux,
+`requirements.txt` takes torch from PyTorch's CPU-only index.
 
 `cli.py` checks today's OpenRouter spend before it makes any model call and stops at $2.50
 (`YATRA_STOP_AT` changes the limit).
@@ -57,6 +61,7 @@ Episode 6's third-party MCP server (`mcp-server-time`) is started with `uvx`, wh
 | ep05 | Streaming + human in the loop: `interrupt()` + `Command(resume=)` to approve / edit / reject a booking before payment, the double-hold bug and the idempotency key that fixes it, `HumanInTheLoopMiddleware` | `python cli.py ep05 book T-05 --decision ask`, `--pause` then `python cli.py ep05 resume <thread>`, `--naive` |
 | ep06 | MCP: our own flight-search server (FastMCP), a client, the agent using it through `langchain.mcp.MCPAdapter`, then a third-party server (`mcp-server-time`) | `python mcp_server.py --http`, then `python cli.py ep06 inspect`, `python cli.py ep06 agent T-05 [--transport stdio]`, `python cli.py ep06 agent T-09 --time` |
 | ep07 | Multi-agent: orchestrator-worker with subagents, a handoff with `Command(graph=Command.PARENT)`, and A2A between two agents with `a2a-sdk` | `python cli.py ep07 orchestrate T-10`, `python a2a_policy.py` then `python cli.py ep07 orchestrate T-10 --policy a2a`, `python cli.py ep07 handoff T-05` |
+| ep08 | RAG over 39 travel policies (34 markdown, 5 PDF): parsing (headings from font sizes, tables rebuilt as sentences), parent-child chunks, contextual retrieval, `gte-small` embeddings in Postgres + pgvector with an HNSW index, re-index of changed files only, answers with checked citations; ep07's policy desk now searches the library | `python cli.py ep08 index`, `python cli.py ep08 search "..."`, `python cli.py ep08 ask "..."`, `python cli.py ep08 desk "..."`, `python cli.py ep08 explain` |
 
 Real runs, timings, costs and API notes for episodes 1–7: [`docs/milestone1-results.md`](docs/milestone1-results.md).
 
@@ -79,6 +84,11 @@ Real runs, timings, costs and API notes for episodes 1–7: [`docs/milestone1-re
 | `mcp_agent.py` | ep06: a plain FastMCP client, and the agent with MCP tools (HTTP, stdio, in-process, plus the time server) |
 | `multi_agent.py` | ep07: booking and policy specialists, the orchestrator that calls them as tools, the front desk → booking desk handoff graph |
 | `a2a_policy.py` | ep07: the policy specialist as an A2A server (agent card + JSON-RPC on `127.0.0.1:8812`) and the client call |
+| `data/policies/` | ep08: the policy library: company rules, three airlines' baggage, refund, fare, loyalty and disruption rules, visa notes, two out-of-date versions. The five PDFs are made by `scripts/make_policy_pdfs.py` from `scripts/pdf_src/` |
+| `docs_parse.py` | ep08: markdown and PDF → sections → child chunks |
+| `kb.py` | ep08: the knowledge base in Postgres: schema, embeddings, context lines, incremental re-index, vector search, parents |
+| `llm_cache.py` | ep08: model answers saved in `data/llm_cache/`, so re-indexing costs $0 |
+| `rag.py` | ep08: retrieve → parents → answer with citations → citation check, and the policy desk's `search_policies` tool |
 | `budget.py` | the daily spend guard |
 | `fake_llm.py` | the scripted model for tests |
 

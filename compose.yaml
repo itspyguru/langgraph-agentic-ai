@@ -2,7 +2,7 @@
 # Small on purpose: it shares a 15 GB machine. Port 5433 on this machine only.
 services:
   postgres:
-    image: pgvector/pgvector:pg17
+    image: pgvector/pgvector:1.0.0-pg17
     container_name: yatradesk-postgres
     environment:
       POSTGRES_USER: yatra

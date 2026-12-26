@@ -18,3 +18,14 @@ starlette==1.11.2
 httpx==0.29.0
 pytest==9.2.0
 ruff==0.17.8
+# ep08 on: RAG. Embeddings and re-rankers run on the CPU, so torch comes from PyTorch's CPU index on Linux
+# (the default Linux wheel pulls ~3 GB of CUDA libraries). torch 2.11 because PyLate 1.6 (ep12) needs it.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.11.0+cpu ; sys_platform == "linux"
+torch==2.11.0 ; sys_platform != "linux"
+sentence-transformers==5.3.0
+transformers==5.3.0
+numpy==2.5.5
+pgvector==0.5.1
+pypdf==7.4.2
+fpdf2==2.9.0

@@ -30,12 +30,18 @@ def make_booking_agent(model=None):
     )
 
 
-def make_policy_agent(model=None):
+def make_policy_agent(model=None, search_tool=None):
+    """ep08: the policy desk searches the whole policy library (rag.py) instead of reading five fixed rules."""
+    if search_tool is None:
+        import rag
+        search_tool = rag.search_policies_tool()
     return create_agent(
         model=model or llm.make_model(),
-        tools=[read_policies],
-        system_prompt="You answer questions about the company travel policy. Read it first, cite rule ids, "
-                      "and answer in at most three sentences.",
+        tools=[search_tool],
+        system_prompt="You answer questions about company travel policy, airline rules and visas. Search the "
+                      "policy library first, answer only from what it returns, cite section ids in square "
+                      "brackets like [co-travel-policy#p-05-meals-seats-and-lounges], and answer in at most "
+                      "three sentences.",
         name="policy_agent",
     )
 
