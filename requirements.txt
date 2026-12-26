@@ -1,0 +1,9 @@
+# Python 3.12. Exact versions, so every episode tag runs the same for everyone.
+openai==3.76.1
+python-dotenv==1.2.5
+requests==2.34.2
+langgraph==1.3.6
+langchain-core==1.9.6
+langchain-openai==1.8.11
+pytest==9.2.0
+ruff==0.17.8

@@ -1,0 +1,6 @@
+# STANDARD.md code style for code typed on camera: one statement per line, PEP 8 blank lines.
+line-length = 120
+
+[lint]
+preview = true
+select = ["E301", "E302", "E305", "E701", "E702", "E703", "F"]

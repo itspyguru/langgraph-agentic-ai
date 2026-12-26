@@ -1,0 +1,59 @@
+# Agentic AI with LangGraph
+
+The code for **pyGuru's course 3**, "Agentic AI with LangGraph, from scratch to production". One app,
+**YatraDesk**, grows episode by episode: a company travel desk agent that searches flights, checks the fare against
+the travel policy, holds a seat, pays and emails the traveller.
+
+**Everything is fake on purpose.** The flights, fares and travellers come from `data/seed.json`, a "payment" only adds
+a row to a list and an "email" goes to an outbox in memory. YatraDesk's clock is frozen at 2 Feb 2027, 10:00 IST, so
+every run sees the same "today".
+
+Every episode has a git tag, so you can check out the code exactly as it stood at the end of that episode:
+
+```bash
+git checkout ep01
+```
+
+## Model
+
+Claude Haiku 5.5 (`anthropic/claude-haiku-5.5`) through [OpenRouter](https://openrouter.ai), at $0.10 per million
+input tokens and $0.50 per million output tokens. A typical trip costs about $0.001.
+The tests use a scripted fake model (`fake_llm.py`), so `pytest` costs nothing and needs no key.
+
+## Setup
+
+You need Python 3.12 and an OpenRouter API key.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env              # then paste your key into .env
+python cli.py trips               # the six sample trip requests
+pytest -q                         # all tests, no key needed
+```
+
+`cli.py` checks today's OpenRouter spend before it makes any model call and stops at $2.50
+(`YATRA_STOP_AT` changes the limit).
+
+## Episodes
+
+| Tag | Episode | Run it |
+|---|---|---|
+| ep01 | What an agent really is: an LLM, a loop and tools in plain Python, then the same in LangGraph | `python cli.py ep01 T-05 --mode plain` / `--mode graph` |
+
+## Files
+
+| File | What it is |
+|---|---|
+| `data/seed.json` | 120 flights on 10 routes (9–12 Feb 2027), 6 travellers, 5 travel policies, 6 sample trips (`scripts/make_seed.py` writes it) |
+| `tools.py` | the fake flight search, traveller lookup, policy check, seat hold, payment and email |
+| `llm.py` | `chat()` (plain OpenAI SDK), `make_model()` (the same model for LangChain), `CostMeter` |
+| `agent_plain.py` | ep01: the agent loop by hand, with hand-written tool schemas |
+| `agent_graph.py` | ep01: the same loop as a LangGraph graph (`model` → `tools` → `model` …) |
+| `budget.py` | the daily spend guard |
+| `fake_llm.py` | the scripted model for tests |
+
+## License
+
+MIT

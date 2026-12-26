@@ -1,0 +1,3362 @@
+{
+  "today": "2027-02-02T10:00+05:30",
+  "flights": [
+    {
+      "id": "GW-162",
+      "airline": "Garuda Wings",
+      "origin": "BLR",
+      "dest": "BOM",
+      "date": "2027-02-09",
+      "depart": "06:10",
+      "arrive": "07:50",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 3690,
+          "seats": 0,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 5350,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 11810,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-161",
+      "airline": "Garuda Wings",
+      "origin": "BLR",
+      "dest": "BOM",
+      "date": "2027-02-09",
+      "depart": "09:45",
+      "arrive": "11:25",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 3420,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 4960,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 10940,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-163",
+      "airline": "Jugnu Air",
+      "origin": "BLR",
+      "dest": "BOM",
+      "date": "2027-02-09",
+      "depart": "18:05",
+      "arrive": "19:45",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 3920,
+          "seats": 0,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 5680,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 12540,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-164",
+      "airline": "Sagar Airways",
+      "origin": "BLR",
+      "dest": "BOM",
+      "date": "2027-02-10",
+      "depart": "06:10",
+      "arrive": "07:50",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 4540,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 6580,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 14530,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-165",
+      "airline": "Sagar Airways",
+      "origin": "BLR",
+      "dest": "BOM",
+      "date": "2027-02-10",
+      "depart": "18:05",
+      "arrive": "19:45",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 4990,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 7240,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 15970,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-166",
+      "airline": "Jugnu Air",
+      "origin": "BLR",
+      "dest": "BOM",
+      "date": "2027-02-10",
+      "depart": "21:30",
+      "arrive": "23:10",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 4910,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 7120,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 15710,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-167",
+      "airline": "Garuda Wings",
+      "origin": "BLR",
+      "dest": "BOM",
+      "date": "2027-02-11",
+      "depart": "06:10",
+      "arrive": "07:50",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 4220,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 6120,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 13500,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-169",
+      "airline": "Sagar Airways",
+      "origin": "BLR",
+      "dest": "BOM",
+      "date": "2027-02-11",
+      "depart": "09:45",
+      "arrive": "11:25",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 4740,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 6870,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 15170,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-168",
+      "airline": "Garuda Wings",
+      "origin": "BLR",
+      "dest": "BOM",
+      "date": "2027-02-11",
+      "depart": "21:30",
+      "arrive": "23:10",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 4820,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 6990,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 15420,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-170",
+      "airline": "Jugnu Air",
+      "origin": "BLR",
+      "dest": "BOM",
+      "date": "2027-02-12",
+      "depart": "06:10",
+      "arrive": "07:50",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 4440,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 6440,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 14210,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-172",
+      "airline": "Garuda Wings",
+      "origin": "BLR",
+      "dest": "BOM",
+      "date": "2027-02-12",
+      "depart": "18:05",
+      "arrive": "19:45",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 4130,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 5990,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 13220,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-171",
+      "airline": "Jugnu Air",
+      "origin": "BLR",
+      "dest": "BOM",
+      "date": "2027-02-12",
+      "depart": "21:30",
+      "arrive": "23:10",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 3680,
+          "seats": 0,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 5340,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 11780,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-127",
+      "airline": "Garuda Wings",
+      "origin": "BLR",
+      "dest": "DEL",
+      "date": "2027-02-09",
+      "depart": "06:10",
+      "arrive": "08:55",
+      "minutes": 165,
+      "fares": {
+        "saver": {
+          "price": 7310,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 10600,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 23390,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-125",
+      "airline": "Jugnu Air",
+      "origin": "BLR",
+      "dest": "DEL",
+      "date": "2027-02-09",
+      "depart": "13:20",
+      "arrive": "16:05",
+      "minutes": 165,
+      "fares": {
+        "saver": {
+          "price": 5770,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8370,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 18460,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-126",
+      "airline": "Jugnu Air",
+      "origin": "BLR",
+      "dest": "DEL",
+      "date": "2027-02-09",
+      "depart": "21:30",
+      "arrive": "00:15",
+      "minutes": 165,
+      "fares": {
+        "saver": {
+          "price": 6930,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 10050,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 22180,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-130",
+      "airline": "Garuda Wings",
+      "origin": "BLR",
+      "dest": "DEL",
+      "date": "2027-02-10",
+      "depart": "06:10",
+      "arrive": "08:55",
+      "minutes": 165,
+      "fares": {
+        "saver": {
+          "price": 6060,
+          "seats": 0,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8790,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 19390,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-129",
+      "airline": "Jugnu Air",
+      "origin": "BLR",
+      "dest": "DEL",
+      "date": "2027-02-10",
+      "depart": "18:05",
+      "arrive": "20:50",
+      "minutes": 165,
+      "fares": {
+        "saver": {
+          "price": 8370,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 12140,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 26780,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-128",
+      "airline": "Garuda Wings",
+      "origin": "BLR",
+      "dest": "DEL",
+      "date": "2027-02-10",
+      "depart": "21:30",
+      "arrive": "00:15",
+      "minutes": 165,
+      "fares": {
+        "saver": {
+          "price": 5710,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8280,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 18270,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-133",
+      "airline": "Jugnu Air",
+      "origin": "BLR",
+      "dest": "DEL",
+      "date": "2027-02-11",
+      "depart": "09:45",
+      "arrive": "12:30",
+      "minutes": 165,
+      "fares": {
+        "saver": {
+          "price": 7890,
+          "seats": 0,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 11440,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 25250,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-131",
+      "airline": "Garuda Wings",
+      "origin": "BLR",
+      "dest": "DEL",
+      "date": "2027-02-11",
+      "depart": "13:20",
+      "arrive": "16:05",
+      "minutes": 165,
+      "fares": {
+        "saver": {
+          "price": 8200,
+          "seats": 0,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 11890,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 26240,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-132",
+      "airline": "Garuda Wings",
+      "origin": "BLR",
+      "dest": "DEL",
+      "date": "2027-02-11",
+      "depart": "18:05",
+      "arrive": "20:50",
+      "minutes": 165,
+      "fares": {
+        "saver": {
+          "price": 6850,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 9930,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 21920,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-136",
+      "airline": "Jugnu Air",
+      "origin": "BLR",
+      "dest": "DEL",
+      "date": "2027-02-12",
+      "depart": "06:10",
+      "arrive": "08:55",
+      "minutes": 165,
+      "fares": {
+        "saver": {
+          "price": 6680,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 9690,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 21380,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-134",
+      "airline": "Sagar Airways",
+      "origin": "BLR",
+      "dest": "DEL",
+      "date": "2027-02-12",
+      "depart": "09:45",
+      "arrive": "12:30",
+      "minutes": 165,
+      "fares": {
+        "saver": {
+          "price": 6060,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8790,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 19390,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-135",
+      "airline": "Jugnu Air",
+      "origin": "BLR",
+      "dest": "DEL",
+      "date": "2027-02-12",
+      "depart": "21:30",
+      "arrive": "00:15",
+      "minutes": 165,
+      "fares": {
+        "saver": {
+          "price": 7950,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 11530,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 25440,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-151",
+      "airline": "Jugnu Air",
+      "origin": "BOM",
+      "dest": "BLR",
+      "date": "2027-02-09",
+      "depart": "06:10",
+      "arrive": "07:50",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 5170,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 7500,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 16540,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-150",
+      "airline": "Jugnu Air",
+      "origin": "BOM",
+      "dest": "BLR",
+      "date": "2027-02-09",
+      "depart": "13:20",
+      "arrive": "15:00",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 3960,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 5740,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 12670,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-149",
+      "airline": "Jugnu Air",
+      "origin": "BOM",
+      "dest": "BLR",
+      "date": "2027-02-09",
+      "depart": "18:05",
+      "arrive": "19:45",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 3990,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 5790,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 12770,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-154",
+      "airline": "Sagar Airways",
+      "origin": "BOM",
+      "dest": "BLR",
+      "date": "2027-02-10",
+      "depart": "09:45",
+      "arrive": "11:25",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 3480,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 5050,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 11140,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-152",
+      "airline": "Sagar Airways",
+      "origin": "BOM",
+      "dest": "BLR",
+      "date": "2027-02-10",
+      "depart": "13:20",
+      "arrive": "15:00",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 4620,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 6700,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 14780,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-153",
+      "airline": "Garuda Wings",
+      "origin": "BOM",
+      "dest": "BLR",
+      "date": "2027-02-10",
+      "depart": "18:05",
+      "arrive": "19:45",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 3490,
+          "seats": 0,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 5060,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 11170,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-156",
+      "airline": "Sagar Airways",
+      "origin": "BOM",
+      "dest": "BLR",
+      "date": "2027-02-11",
+      "depart": "06:10",
+      "arrive": "07:50",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 4100,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 5940,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 13120,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-155",
+      "airline": "Garuda Wings",
+      "origin": "BOM",
+      "dest": "BLR",
+      "date": "2027-02-11",
+      "depart": "18:05",
+      "arrive": "19:45",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 5170,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 7500,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 16540,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-157",
+      "airline": "Jugnu Air",
+      "origin": "BOM",
+      "dest": "BLR",
+      "date": "2027-02-11",
+      "depart": "21:30",
+      "arrive": "23:10",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 4030,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 5840,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 12900,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-160",
+      "airline": "Jugnu Air",
+      "origin": "BOM",
+      "dest": "BLR",
+      "date": "2027-02-12",
+      "depart": "13:20",
+      "arrive": "15:00",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 4880,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 7080,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 15620,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-158",
+      "airline": "Sagar Airways",
+      "origin": "BOM",
+      "dest": "BLR",
+      "date": "2027-02-12",
+      "depart": "18:05",
+      "arrive": "19:45",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 3400,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 4930,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 10880,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-159",
+      "airline": "Garuda Wings",
+      "origin": "BOM",
+      "dest": "BLR",
+      "date": "2027-02-12",
+      "depart": "21:30",
+      "arrive": "23:10",
+      "minutes": 100,
+      "fares": {
+        "saver": {
+          "price": 4440,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 6440,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 14210,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-115",
+      "airline": "Jugnu Air",
+      "origin": "BOM",
+      "dest": "DEL",
+      "date": "2027-02-09",
+      "depart": "06:10",
+      "arrive": "08:25",
+      "minutes": 135,
+      "fares": {
+        "saver": {
+          "price": 6690,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 9700,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 21410,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-113",
+      "airline": "Jugnu Air",
+      "origin": "BOM",
+      "dest": "DEL",
+      "date": "2027-02-09",
+      "depart": "13:20",
+      "arrive": "15:35",
+      "minutes": 135,
+      "fares": {
+        "saver": {
+          "price": 4580,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 6640,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 14660,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-114",
+      "airline": "Garuda Wings",
+      "origin": "BOM",
+      "dest": "DEL",
+      "date": "2027-02-09",
+      "depart": "18:05",
+      "arrive": "20:20",
+      "minutes": 135,
+      "fares": {
+        "saver": {
+          "price": 5260,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 7630,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 16830,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-118",
+      "airline": "Garuda Wings",
+      "origin": "BOM",
+      "dest": "DEL",
+      "date": "2027-02-10",
+      "depart": "06:10",
+      "arrive": "08:25",
+      "minutes": 135,
+      "fares": {
+        "saver": {
+          "price": 6260,
+          "seats": 0,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 9080,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 20030,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-117",
+      "airline": "Garuda Wings",
+      "origin": "BOM",
+      "dest": "DEL",
+      "date": "2027-02-10",
+      "depart": "13:20",
+      "arrive": "15:35",
+      "minutes": 135,
+      "fares": {
+        "saver": {
+          "price": 5980,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8670,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 19140,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-116",
+      "airline": "Garuda Wings",
+      "origin": "BOM",
+      "dest": "DEL",
+      "date": "2027-02-10",
+      "depart": "18:05",
+      "arrive": "20:20",
+      "minutes": 135,
+      "fares": {
+        "saver": {
+          "price": 4570,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 6630,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 14620,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-121",
+      "airline": "Garuda Wings",
+      "origin": "BOM",
+      "dest": "DEL",
+      "date": "2027-02-11",
+      "depart": "06:10",
+      "arrive": "08:25",
+      "minutes": 135,
+      "fares": {
+        "saver": {
+          "price": 5600,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8120,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 17920,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-119",
+      "airline": "Garuda Wings",
+      "origin": "BOM",
+      "dest": "DEL",
+      "date": "2027-02-11",
+      "depart": "18:05",
+      "arrive": "20:20",
+      "minutes": 135,
+      "fares": {
+        "saver": {
+          "price": 5180,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 7510,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 16580,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-120",
+      "airline": "Garuda Wings",
+      "origin": "BOM",
+      "dest": "DEL",
+      "date": "2027-02-11",
+      "depart": "21:30",
+      "arrive": "23:45",
+      "minutes": 135,
+      "fares": {
+        "saver": {
+          "price": 5640,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8180,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 18050,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-124",
+      "airline": "Garuda Wings",
+      "origin": "BOM",
+      "dest": "DEL",
+      "date": "2027-02-12",
+      "depart": "06:10",
+      "arrive": "08:25",
+      "minutes": 135,
+      "fares": {
+        "saver": {
+          "price": 5020,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 7280,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 16060,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-122",
+      "airline": "Garuda Wings",
+      "origin": "BOM",
+      "dest": "DEL",
+      "date": "2027-02-12",
+      "depart": "09:45",
+      "arrive": "12:00",
+      "minutes": 135,
+      "fares": {
+        "saver": {
+          "price": 6670,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 9670,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 21340,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-123",
+      "airline": "Sagar Airways",
+      "origin": "BOM",
+      "dest": "DEL",
+      "date": "2027-02-12",
+      "depart": "18:05",
+      "arrive": "20:20",
+      "minutes": 135,
+      "fares": {
+        "saver": {
+          "price": 6070,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8800,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 19420,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-137",
+      "airline": "Jugnu Air",
+      "origin": "DEL",
+      "dest": "BLR",
+      "date": "2027-02-09",
+      "depart": "06:10",
+      "arrive": "08:50",
+      "minutes": 160,
+      "fares": {
+        "saver": {
+          "price": 6800,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 9860,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 21760,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-138",
+      "airline": "Jugnu Air",
+      "origin": "DEL",
+      "dest": "BLR",
+      "date": "2027-02-09",
+      "depart": "18:05",
+      "arrive": "20:45",
+      "minutes": 160,
+      "fares": {
+        "saver": {
+          "price": 7590,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 11010,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 24290,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-139",
+      "airline": "Garuda Wings",
+      "origin": "DEL",
+      "dest": "BLR",
+      "date": "2027-02-09",
+      "depart": "21:30",
+      "arrive": "00:10",
+      "minutes": 160,
+      "fares": {
+        "saver": {
+          "price": 8370,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 12140,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 26780,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-141",
+      "airline": "Jugnu Air",
+      "origin": "DEL",
+      "dest": "BLR",
+      "date": "2027-02-10",
+      "depart": "06:10",
+      "arrive": "08:50",
+      "minutes": 160,
+      "fares": {
+        "saver": {
+          "price": 7550,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 10950,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 24160,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-140",
+      "airline": "Sagar Airways",
+      "origin": "DEL",
+      "dest": "BLR",
+      "date": "2027-02-10",
+      "depart": "18:05",
+      "arrive": "20:45",
+      "minutes": 160,
+      "fares": {
+        "saver": {
+          "price": 7650,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 11090,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 24480,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-142",
+      "airline": "Garuda Wings",
+      "origin": "DEL",
+      "dest": "BLR",
+      "date": "2027-02-10",
+      "depart": "21:30",
+      "arrive": "00:10",
+      "minutes": 160,
+      "fares": {
+        "saver": {
+          "price": 7190,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 10430,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 23010,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-143",
+      "airline": "Garuda Wings",
+      "origin": "DEL",
+      "dest": "BLR",
+      "date": "2027-02-11",
+      "depart": "06:10",
+      "arrive": "08:50",
+      "minutes": 160,
+      "fares": {
+        "saver": {
+          "price": 6200,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8990,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 19840,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-144",
+      "airline": "Sagar Airways",
+      "origin": "DEL",
+      "dest": "BLR",
+      "date": "2027-02-11",
+      "depart": "18:05",
+      "arrive": "20:45",
+      "minutes": 160,
+      "fares": {
+        "saver": {
+          "price": 5780,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8380,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 18500,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-145",
+      "airline": "Garuda Wings",
+      "origin": "DEL",
+      "dest": "BLR",
+      "date": "2027-02-11",
+      "depart": "21:30",
+      "arrive": "00:10",
+      "minutes": 160,
+      "fares": {
+        "saver": {
+          "price": 8180,
+          "seats": 0,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 11860,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 26180,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-147",
+      "airline": "Sagar Airways",
+      "origin": "DEL",
+      "dest": "BLR",
+      "date": "2027-02-12",
+      "depart": "06:10",
+      "arrive": "08:50",
+      "minutes": 160,
+      "fares": {
+        "saver": {
+          "price": 7610,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 11030,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 24350,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-148",
+      "airline": "Garuda Wings",
+      "origin": "DEL",
+      "dest": "BLR",
+      "date": "2027-02-12",
+      "depart": "13:20",
+      "arrive": "16:00",
+      "minutes": 160,
+      "fares": {
+        "saver": {
+          "price": 5930,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8600,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 18980,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-146",
+      "airline": "Jugnu Air",
+      "origin": "DEL",
+      "dest": "BLR",
+      "date": "2027-02-12",
+      "depart": "21:30",
+      "arrive": "00:10",
+      "minutes": 160,
+      "fares": {
+        "saver": {
+          "price": 6150,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8920,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 19680,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-101",
+      "airline": "Jugnu Air",
+      "origin": "DEL",
+      "dest": "BOM",
+      "date": "2027-02-09",
+      "depart": "06:10",
+      "arrive": "08:20",
+      "minutes": 130,
+      "fares": {
+        "saver": {
+          "price": 6120,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8870,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 19580,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-102",
+      "airline": "Sagar Airways",
+      "origin": "DEL",
+      "dest": "BOM",
+      "date": "2027-02-09",
+      "depart": "18:05",
+      "arrive": "20:15",
+      "minutes": 130,
+      "fares": {
+        "saver": {
+          "price": 4890,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 7090,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 15650,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-103",
+      "airline": "Sagar Airways",
+      "origin": "DEL",
+      "dest": "BOM",
+      "date": "2027-02-09",
+      "depart": "21:30",
+      "arrive": "23:40",
+      "minutes": 130,
+      "fares": {
+        "saver": {
+          "price": 6210,
+          "seats": 0,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 9000,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 19870,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-106",
+      "airline": "Sagar Airways",
+      "origin": "DEL",
+      "dest": "BOM",
+      "date": "2027-02-10",
+      "depart": "06:10",
+      "arrive": "08:20",
+      "minutes": 130,
+      "fares": {
+        "saver": {
+          "price": 5600,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8120,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 17920,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-104",
+      "airline": "Sagar Airways",
+      "origin": "DEL",
+      "dest": "BOM",
+      "date": "2027-02-10",
+      "depart": "13:20",
+      "arrive": "15:30",
+      "minutes": 130,
+      "fares": {
+        "saver": {
+          "price": 6890,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 9990,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 22050,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-105",
+      "airline": "Jugnu Air",
+      "origin": "DEL",
+      "dest": "BOM",
+      "date": "2027-02-10",
+      "depart": "21:30",
+      "arrive": "23:40",
+      "minutes": 130,
+      "fares": {
+        "saver": {
+          "price": 4830,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 7000,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 15460,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-108",
+      "airline": "Sagar Airways",
+      "origin": "DEL",
+      "dest": "BOM",
+      "date": "2027-02-11",
+      "depart": "06:10",
+      "arrive": "08:20",
+      "minutes": 130,
+      "fares": {
+        "saver": {
+          "price": 6980,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 10120,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 22340,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-107",
+      "airline": "Jugnu Air",
+      "origin": "DEL",
+      "dest": "BOM",
+      "date": "2027-02-11",
+      "depart": "13:20",
+      "arrive": "15:30",
+      "minutes": 130,
+      "fares": {
+        "saver": {
+          "price": 5270,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 7640,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 16860,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-109",
+      "airline": "Jugnu Air",
+      "origin": "DEL",
+      "dest": "BOM",
+      "date": "2027-02-11",
+      "depart": "18:05",
+      "arrive": "20:15",
+      "minutes": 130,
+      "fares": {
+        "saver": {
+          "price": 6390,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 9270,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 20450,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-110",
+      "airline": "Sagar Airways",
+      "origin": "DEL",
+      "dest": "BOM",
+      "date": "2027-02-12",
+      "depart": "06:10",
+      "arrive": "08:20",
+      "minutes": 130,
+      "fares": {
+        "saver": {
+          "price": 5020,
+          "seats": 0,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 7280,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 16060,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-111",
+      "airline": "Garuda Wings",
+      "origin": "DEL",
+      "dest": "BOM",
+      "date": "2027-02-12",
+      "depart": "18:05",
+      "arrive": "20:15",
+      "minutes": 130,
+      "fares": {
+        "saver": {
+          "price": 6060,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8790,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 19390,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-112",
+      "airline": "Garuda Wings",
+      "origin": "DEL",
+      "dest": "BOM",
+      "date": "2027-02-12",
+      "depart": "21:30",
+      "arrive": "23:40",
+      "minutes": 130,
+      "fares": {
+        "saver": {
+          "price": 4490,
+          "seats": 0,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 6510,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 14370,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-209",
+      "airline": "Garuda Wings",
+      "origin": "DEL",
+      "dest": "GOI",
+      "date": "2027-02-09",
+      "depart": "06:10",
+      "arrive": "08:40",
+      "minutes": 150,
+      "fares": {
+        "saver": {
+          "price": 8850,
+          "seats": 0,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 12830,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 28320,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-211",
+      "airline": "Sagar Airways",
+      "origin": "DEL",
+      "dest": "GOI",
+      "date": "2027-02-09",
+      "depart": "13:20",
+      "arrive": "15:50",
+      "minutes": 150,
+      "fares": {
+        "saver": {
+          "price": 8600,
+          "seats": 0,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 12470,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 27520,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-210",
+      "airline": "Garuda Wings",
+      "origin": "DEL",
+      "dest": "GOI",
+      "date": "2027-02-09",
+      "depart": "21:30",
+      "arrive": "00:00",
+      "minutes": 150,
+      "fares": {
+        "saver": {
+          "price": 8570,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 12430,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 27420,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-214",
+      "airline": "Garuda Wings",
+      "origin": "DEL",
+      "dest": "GOI",
+      "date": "2027-02-10",
+      "depart": "06:10",
+      "arrive": "08:40",
+      "minutes": 150,
+      "fares": {
+        "saver": {
+          "price": 8620,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 12500,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 27580,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-212",
+      "airline": "Garuda Wings",
+      "origin": "DEL",
+      "dest": "GOI",
+      "date": "2027-02-10",
+      "depart": "09:45",
+      "arrive": "12:15",
+      "minutes": 150,
+      "fares": {
+        "saver": {
+          "price": 7470,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 10830,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 23900,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-213",
+      "airline": "Garuda Wings",
+      "origin": "DEL",
+      "dest": "GOI",
+      "date": "2027-02-10",
+      "depart": "18:05",
+      "arrive": "20:35",
+      "minutes": 150,
+      "fares": {
+        "saver": {
+          "price": 9350,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 13560,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 29920,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-217",
+      "airline": "Sagar Airways",
+      "origin": "DEL",
+      "dest": "GOI",
+      "date": "2027-02-11",
+      "depart": "09:45",
+      "arrive": "12:15",
+      "minutes": 150,
+      "fares": {
+        "saver": {
+          "price": 7940,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 11510,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 25410,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-215",
+      "airline": "Jugnu Air",
+      "origin": "DEL",
+      "dest": "GOI",
+      "date": "2027-02-11",
+      "depart": "13:20",
+      "arrive": "15:50",
+      "minutes": 150,
+      "fares": {
+        "saver": {
+          "price": 7850,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 11380,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 25120,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-216",
+      "airline": "Jugnu Air",
+      "origin": "DEL",
+      "dest": "GOI",
+      "date": "2027-02-11",
+      "depart": "21:30",
+      "arrive": "00:00",
+      "minutes": 150,
+      "fares": {
+        "saver": {
+          "price": 6900,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 10000,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 22080,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-218",
+      "airline": "Garuda Wings",
+      "origin": "DEL",
+      "dest": "GOI",
+      "date": "2027-02-12",
+      "depart": "09:45",
+      "arrive": "12:15",
+      "minutes": 150,
+      "fares": {
+        "saver": {
+          "price": 7890,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 11440,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 25250,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-220",
+      "airline": "Garuda Wings",
+      "origin": "DEL",
+      "dest": "GOI",
+      "date": "2027-02-12",
+      "depart": "18:05",
+      "arrive": "20:35",
+      "minutes": 150,
+      "fares": {
+        "saver": {
+          "price": 8550,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 12400,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 27360,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-219",
+      "airline": "Sagar Airways",
+      "origin": "DEL",
+      "dest": "GOI",
+      "date": "2027-02-12",
+      "depart": "21:30",
+      "arrive": "00:00",
+      "minutes": 150,
+      "fares": {
+        "saver": {
+          "price": 8770,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 12720,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 28060,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-174",
+      "airline": "Jugnu Air",
+      "origin": "HYD",
+      "dest": "CCU",
+      "date": "2027-02-09",
+      "depart": "06:10",
+      "arrive": "08:15",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 6670,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 9670,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 21340,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-175",
+      "airline": "Jugnu Air",
+      "origin": "HYD",
+      "dest": "CCU",
+      "date": "2027-02-09",
+      "depart": "09:45",
+      "arrive": "11:50",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 6820,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 9890,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 21820,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-173",
+      "airline": "Garuda Wings",
+      "origin": "HYD",
+      "dest": "CCU",
+      "date": "2027-02-09",
+      "depart": "21:30",
+      "arrive": "23:35",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 5850,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8480,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 18720,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-178",
+      "airline": "Sagar Airways",
+      "origin": "HYD",
+      "dest": "CCU",
+      "date": "2027-02-10",
+      "depart": "06:10",
+      "arrive": "08:15",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 5370,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 7790,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 17180,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-176",
+      "airline": "Jugnu Air",
+      "origin": "HYD",
+      "dest": "CCU",
+      "date": "2027-02-10",
+      "depart": "09:45",
+      "arrive": "11:50",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 5480,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 7950,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 17540,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-177",
+      "airline": "Sagar Airways",
+      "origin": "HYD",
+      "dest": "CCU",
+      "date": "2027-02-10",
+      "depart": "13:20",
+      "arrive": "15:25",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 4840,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 7020,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 15490,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-179",
+      "airline": "Sagar Airways",
+      "origin": "HYD",
+      "dest": "CCU",
+      "date": "2027-02-11",
+      "depart": "13:20",
+      "arrive": "15:25",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 5850,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8480,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 18720,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-181",
+      "airline": "Sagar Airways",
+      "origin": "HYD",
+      "dest": "CCU",
+      "date": "2027-02-11",
+      "depart": "18:05",
+      "arrive": "20:10",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 6190,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8980,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 19810,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-180",
+      "airline": "Sagar Airways",
+      "origin": "HYD",
+      "dest": "CCU",
+      "date": "2027-02-11",
+      "depart": "21:30",
+      "arrive": "23:35",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 5670,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8220,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 18140,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-182",
+      "airline": "Sagar Airways",
+      "origin": "HYD",
+      "dest": "CCU",
+      "date": "2027-02-12",
+      "depart": "09:45",
+      "arrive": "11:50",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 4690,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 6800,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 15010,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-184",
+      "airline": "Jugnu Air",
+      "origin": "HYD",
+      "dest": "CCU",
+      "date": "2027-02-12",
+      "depart": "18:05",
+      "arrive": "20:10",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 4690,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 6800,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 15010,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-183",
+      "airline": "Garuda Wings",
+      "origin": "HYD",
+      "dest": "CCU",
+      "date": "2027-02-12",
+      "depart": "21:30",
+      "arrive": "23:35",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 4340,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 6290,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 13890,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-185",
+      "airline": "Jugnu Air",
+      "origin": "MAA",
+      "dest": "GOI",
+      "date": "2027-02-09",
+      "depart": "06:10",
+      "arrive": "07:35",
+      "minutes": 85,
+      "fares": {
+        "saver": {
+          "price": 3160,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 4580,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 10110,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-187",
+      "airline": "Garuda Wings",
+      "origin": "MAA",
+      "dest": "GOI",
+      "date": "2027-02-09",
+      "depart": "09:45",
+      "arrive": "11:10",
+      "minutes": 85,
+      "fares": {
+        "saver": {
+          "price": 3710,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 5380,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 11870,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-186",
+      "airline": "Sagar Airways",
+      "origin": "MAA",
+      "dest": "GOI",
+      "date": "2027-02-09",
+      "depart": "21:30",
+      "arrive": "22:55",
+      "minutes": 85,
+      "fares": {
+        "saver": {
+          "price": 3610,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 5230,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 11550,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-189",
+      "airline": "Sagar Airways",
+      "origin": "MAA",
+      "dest": "GOI",
+      "date": "2027-02-10",
+      "depart": "06:10",
+      "arrive": "07:35",
+      "minutes": 85,
+      "fares": {
+        "saver": {
+          "price": 3520,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 5100,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 11260,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-190",
+      "airline": "Garuda Wings",
+      "origin": "MAA",
+      "dest": "GOI",
+      "date": "2027-02-10",
+      "depart": "09:45",
+      "arrive": "11:10",
+      "minutes": 85,
+      "fares": {
+        "saver": {
+          "price": 4670,
+          "seats": 0,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 6770,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 14940,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-188",
+      "airline": "Sagar Airways",
+      "origin": "MAA",
+      "dest": "GOI",
+      "date": "2027-02-10",
+      "depart": "13:20",
+      "arrive": "14:45",
+      "minutes": 85,
+      "fares": {
+        "saver": {
+          "price": 3920,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 5680,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 12540,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-193",
+      "airline": "Sagar Airways",
+      "origin": "MAA",
+      "dest": "GOI",
+      "date": "2027-02-11",
+      "depart": "06:10",
+      "arrive": "07:35",
+      "minutes": 85,
+      "fares": {
+        "saver": {
+          "price": 3080,
+          "seats": 0,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 4470,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 9860,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-192",
+      "airline": "Sagar Airways",
+      "origin": "MAA",
+      "dest": "GOI",
+      "date": "2027-02-11",
+      "depart": "18:05",
+      "arrive": "19:30",
+      "minutes": 85,
+      "fares": {
+        "saver": {
+          "price": 4710,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 6830,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 15070,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-191",
+      "airline": "Sagar Airways",
+      "origin": "MAA",
+      "dest": "GOI",
+      "date": "2027-02-11",
+      "depart": "21:30",
+      "arrive": "22:55",
+      "minutes": 85,
+      "fares": {
+        "saver": {
+          "price": 3370,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 4890,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 10780,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-194",
+      "airline": "Garuda Wings",
+      "origin": "MAA",
+      "dest": "GOI",
+      "date": "2027-02-12",
+      "depart": "09:45",
+      "arrive": "11:10",
+      "minutes": 85,
+      "fares": {
+        "saver": {
+          "price": 4100,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 5940,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 13120,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-196",
+      "airline": "Sagar Airways",
+      "origin": "MAA",
+      "dest": "GOI",
+      "date": "2027-02-12",
+      "depart": "18:05",
+      "arrive": "19:30",
+      "minutes": 85,
+      "fares": {
+        "saver": {
+          "price": 3250,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 4710,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 10400,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-195",
+      "airline": "Sagar Airways",
+      "origin": "MAA",
+      "dest": "GOI",
+      "date": "2027-02-12",
+      "depart": "21:30",
+      "arrive": "22:55",
+      "minutes": 85,
+      "fares": {
+        "saver": {
+          "price": 4030,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 5840,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 12900,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-199",
+      "airline": "Jugnu Air",
+      "origin": "PNQ",
+      "dest": "DEL",
+      "date": "2027-02-09",
+      "depart": "09:45",
+      "arrive": "11:50",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 7460,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 10820,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 23870,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-197",
+      "airline": "Jugnu Air",
+      "origin": "PNQ",
+      "dest": "DEL",
+      "date": "2027-02-09",
+      "depart": "18:05",
+      "arrive": "20:10",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 7410,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 10740,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 23710,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-198",
+      "airline": "Garuda Wings",
+      "origin": "PNQ",
+      "dest": "DEL",
+      "date": "2027-02-09",
+      "depart": "21:30",
+      "arrive": "23:35",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 7820,
+          "seats": 4,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 11340,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 25020,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-200",
+      "airline": "Sagar Airways",
+      "origin": "PNQ",
+      "dest": "DEL",
+      "date": "2027-02-10",
+      "depart": "09:45",
+      "arrive": "11:50",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 7810,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 11320,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 24990,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-202",
+      "airline": "Jugnu Air",
+      "origin": "PNQ",
+      "dest": "DEL",
+      "date": "2027-02-10",
+      "depart": "13:20",
+      "arrive": "15:25",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 7420,
+          "seats": 0,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 10760,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 23740,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-201",
+      "airline": "Garuda Wings",
+      "origin": "PNQ",
+      "dest": "DEL",
+      "date": "2027-02-10",
+      "depart": "18:05",
+      "arrive": "20:10",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 6000,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8700,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 19200,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-203",
+      "airline": "Sagar Airways",
+      "origin": "PNQ",
+      "dest": "DEL",
+      "date": "2027-02-11",
+      "depart": "06:10",
+      "arrive": "08:15",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 6500,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 9420,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 20800,
+          "seats": 0,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-204",
+      "airline": "Garuda Wings",
+      "origin": "PNQ",
+      "dest": "DEL",
+      "date": "2027-02-11",
+      "depart": "09:45",
+      "arrive": "11:50",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 7380,
+          "seats": 2,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 10700,
+          "seats": 2,
+          "refundable": true
+        },
+        "business": {
+          "price": 23620,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "GW-205",
+      "airline": "Garuda Wings",
+      "origin": "PNQ",
+      "dest": "DEL",
+      "date": "2027-02-11",
+      "depart": "18:05",
+      "arrive": "20:10",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 6440,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 9340,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 20610,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-207",
+      "airline": "Sagar Airways",
+      "origin": "PNQ",
+      "dest": "DEL",
+      "date": "2027-02-12",
+      "depart": "13:20",
+      "arrive": "15:25",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 6640,
+          "seats": 0,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 9630,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 21250,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-208",
+      "airline": "Sagar Airways",
+      "origin": "PNQ",
+      "dest": "DEL",
+      "date": "2027-02-12",
+      "depart": "18:05",
+      "arrive": "20:10",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 7800,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 11310,
+          "seats": 5,
+          "refundable": true
+        },
+        "business": {
+          "price": 24960,
+          "seats": 4,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "SG-206",
+      "airline": "Sagar Airways",
+      "origin": "PNQ",
+      "dest": "DEL",
+      "date": "2027-02-12",
+      "depart": "21:30",
+      "arrive": "23:35",
+      "minutes": 125,
+      "fares": {
+        "saver": {
+          "price": 6410,
+          "seats": 6,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 9290,
+          "seats": 9,
+          "refundable": true
+        },
+        "business": {
+          "price": 20510,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    }
+  ],
+  "travellers": [
+    {
+      "id": "TR-01",
+      "name": "Priya Nair",
+      "email": "priya.nair@example.in",
+      "grade": "staff",
+      "home": "BLR",
+      "team": "Sales"
+    },
+    {
+      "id": "TR-02",
+      "name": "Aarav Sharma",
+      "email": "aarav.sharma@example.in",
+      "grade": "manager",
+      "home": "DEL",
+      "team": "Engineering"
+    },
+    {
+      "id": "TR-03",
+      "name": "Ananya Iyer",
+      "email": "ananya.iyer@example.in",
+      "grade": "director",
+      "home": "BOM",
+      "team": "Finance"
+    },
+    {
+      "id": "TR-04",
+      "name": "Rohan Mehta",
+      "email": "rohan.mehta@example.in",
+      "grade": "staff",
+      "home": "PNQ",
+      "team": "Support"
+    },
+    {
+      "id": "TR-05",
+      "name": "Kavya Menon",
+      "email": "kavya.menon@example.in",
+      "grade": "staff",
+      "home": "MAA",
+      "team": "Marketing"
+    },
+    {
+      "id": "TR-06",
+      "name": "Vikram Singh",
+      "email": "vikram.singh@example.in",
+      "grade": "manager",
+      "home": "HYD",
+      "team": "Operations"
+    }
+  ],
+  "policies": [
+    {
+      "id": "P-01",
+      "title": "Fare cap per grade",
+      "text": "One-way fare caps: staff ₹7,000, manager ₹12,000. Directors have no cap.",
+      "fare_cap": {
+        "staff": 7000,
+        "manager": 12000,
+        "director": null
+      }
+    },
+    {
+      "id": "P-02",
+      "title": "Cabin class",
+      "text": "Economy (saver or flexi) for everyone. Business class only for directors, or for any flight over 4 hours.",
+      "business_min_minutes": 240
+    },
+    {
+      "id": "P-03",
+      "title": "Book ahead",
+      "text": "Book at least 7 days before departure. Later bookings need a manager's approval.",
+      "min_days_ahead": 7
+    },
+    {
+      "id": "P-04",
+      "title": "Refundable fares",
+      "text": "A non-refundable fare over ₹6,000 is not allowed. Pick flexi instead.",
+      "non_refundable_max": 6000
+    },
+    {
+      "id": "P-05",
+      "title": "Meals and seats",
+      "text": "Seat selection and meals up to ₹600 per flight can be expensed. Lounge access cannot."
+    }
+  ],
+  "trips": [
+    {
+      "id": "T-01",
+      "traveller": "TR-01",
+      "text": "Book Priya Nair (TR-01) from Bengaluru to Delhi on 10 Feb, a morning flight if possible."
+    },
+    {
+      "id": "T-02",
+      "traveller": "TR-02",
+      "text": "Aarav (TR-02) needs Delhi to Mumbai on 9 Feb, evening please."
+    },
+    {
+      "id": "T-03",
+      "traveller": "TR-03",
+      "text": "Ananya Iyer (TR-03), Mumbai to Delhi on 11 Feb, business class."
+    },
+    {
+      "id": "T-04",
+      "traveller": "TR-04",
+      "text": "Rohan (TR-04) wants business class from Pune to Delhi on 12 Feb."
+    },
+    {
+      "id": "T-05",
+      "traveller": "TR-05",
+      "text": "Kavya (TR-05): Chennai to Goa on 9 Feb, cheapest fare."
+    },
+    {
+      "id": "T-06",
+      "traveller": "TR-06",
+      "text": "Vikram (TR-06) has to be in Kolkata from Hyderabad on 4 Feb."
+    }
+  ]
+}
