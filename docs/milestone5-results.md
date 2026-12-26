@@ -305,3 +305,11 @@ cloud resources were created.
 OpenRouter usage for the day went from $0.688 at the start of the milestone to **$0.99** at the end, so the
 milestone cost about **$0.31**. The ep25 evals, the ep26 agent runs and the gates were most of it; the ep27 live
 canaries were $0.044. That is under the $2.50 stop, and `budget.guard()` was run before every batch of live calls.
+
+## Live Langfuse Cloud checks (26 Dec, after the owner added the keys; US region)
+- `ep24 check-cloud`: keys accepted, one trace + one score sent. (The project's public key is not in the old `pk-lf-` form; it still authenticates.)
+- `ep24 run --export langfuse --trips T-01 T-02 T-03`: 3 requests, 0 errors, 50 spans (16.7/request), $0.00306/request (p95 $0.00410), p50 12.1 s / p95 14.5 s, thumbs up 2/3, ~53 units.
+- `ep24 sdk --trips T-01 T-02 T-03` (Langfuse's own CallbackHandler): 41 spans (13.7/request), $0.00233/request, p50 7.6 s / p95 12.9 s, ~44 units.
+- `ep27 langfuse`: prompt `policy-desk` pushed as versions 1-4 (v1, v2, v3, v6), `production` -> v1, `canary` -> version 4, `compile()` fills `{{question}}` and `{{sources}}`.
+- Note: `--trips` takes trip ids (`T-01`), not a count.
+These replace the PENDING Langfuse rows above. Judge-vs-person (ep25) is still pending owner labels.
