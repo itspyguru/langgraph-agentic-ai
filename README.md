@@ -73,7 +73,8 @@ your CPU. The first run downloads them from Hugging Face (about 70 MB for `thenl
 | ep17 | Deep Agents (`deepagents`): a to-do plan (`write_todos`), a booking sub-agent behind the `task` tool, notes in a virtual file system kept in the graph state; one long group-trip job (five travellers, two cities, the cheapest fare the policy allows, one who can't be booked), graded against an answer worked out in plain Python, and compared with ep07's orchestrator on model calls, tool calls, tokens, time and cost | `python cli.py ep17 reference [--hard]`, `python cli.py ep17 inspect`, `python cli.py ep17 run --kind both [--hard] [--repeat 2]` |
 
 Real runs, timings, costs and API notes for episodes 1–7: [`docs/milestone1-results.md`](docs/milestone1-results.md),
-and for episodes 8–12 (with every metric table): [`docs/milestone2-results.md`](docs/milestone2-results.md).
+for episodes 8–12 (with every metric table): [`docs/milestone2-results.md`](docs/milestone2-results.md),
+and for episodes 13–17 (every attack, before and after): [`docs/milestone3-results.md`](docs/milestone3-results.md).
 
 ## Files
 
