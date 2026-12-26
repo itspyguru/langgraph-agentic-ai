@@ -85,10 +85,15 @@
     python cli.py ep22 inspect              image size, non-root user, read-only, healthcheck
     python cli.py ep22 restart              a booking waits for approval, the container restarts, it carries on
     python cli.py ep22 sigterm              SIGTERM mid-booking: drained at a step boundary, resumed after
+    python cli.py ep23 run [--fail-email]   the booking saga: step 4 fails, refund then release ($0)
+    python cli.py ep23 run --functional     the same saga with @entrypoint / @task
+    python cli.py ep23 crash [--no-keys]    a process dies after the payment, another resumes it (Postgres)
 """
 import argparse
 import json
+import os
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import budget
@@ -1766,6 +1771,72 @@ def sigterm_demo(base, trip):
     print(f"== POST /bookings/{booking['id']}/resume: {done['status']}, steps {done['steps']}")
 
 
+def ep23(args):
+    import saga
+    from langgraph.checkpoint.memory import InMemorySaver
+    if args.mode == "run":
+        ledger = saga.MemoryLedger(fail_email=args.fail_email, flaky_email=args.flaky_email)
+        config = {"configurable": {"thread_id": "saga-demo"}}
+        if args.functional:
+            booking_saga, runs = saga.build_functional(ledger, InMemorySaver())
+            result = booking_saga.invoke(saga.TRIP, config)
+            print(f"   result: {result}")
+            print(f"   task bodies that ran: {runs}")
+        else:
+            out = saga.build_graph(ledger, InMemorySaver()).invoke(dict(saga.TRIP, log=[]), config)
+            for line in out["log"]:
+                print(f"   {line}")
+            print(f"   status: {out['status']}")
+        print(f"   what really happened, in order: {ledger.actions}")
+        return
+    if args.mode == "child":
+        os.environ["YATRA_HARD_CRASH"] = "1"
+        with saga_graph(args) as (graph, runs):
+            graph.invoke(saga.TRIP if args.functional else dict(saga.TRIP, log=[]),
+                         {"configurable": {"thread_id": args.thread}})
+        return
+    import subprocess
+    import sys
+    import uuid
+
+    import ledger
+    thread = f"saga-{uuid.uuid4().hex[:8]}"
+    command = [sys.executable, "cli.py", "ep23", "child", "--thread", thread]
+    command += ["--functional"] if args.functional else []
+    command += ["--no-keys"] if args.no_keys else []
+    print(f"== {thread}: a new process books Kavya's trip and dies right after the payment")
+    child = subprocess.run(command, env=dict(os.environ, YATRA_CRASH_AFTER="charge"))
+    print(f"   the process exited with code {child.returncode}")
+    print(f"   in Postgres now: {ledger.saga_records(thread)}")
+    with saga_graph(args) as (graph, runs):
+        config = {"configurable": {"thread_id": thread}}
+        if not args.functional:
+            print(f"   the checkpoint says the next step is: {list(graph.get_state(config).next)}")
+        print("== another process resumes the same thread: graph.invoke(None, config)")
+        out = graph.invoke(None, config)
+        if args.functional:
+            print(f"   result: {out}")
+            print(f"   task bodies that ran in this process: {runs}")
+        else:
+            for line in out["log"]:
+                print(f"   {line}")
+    records = ledger.saga_records(thread)
+    print(f"   in Postgres now: {records}")
+    print(f"   payments: {len(records['payments'])} (keys {'off' if args.no_keys else 'on'})")
+
+
+@contextmanager
+def saga_graph(args):
+    import saga
+    import memory
+    ledger = saga.PostgresLedger()
+    with memory.postgres_memory() as (checkpointer, store):
+        if args.functional:
+            yield saga.build_functional(ledger, checkpointer)
+        else:
+            yield saga.build_graph(ledger, checkpointer, keys=not args.no_keys), None
+
+
 def save_json(name, data):
     Path("runtime").mkdir(exist_ok=True)
     Path("runtime", name).write_text(json.dumps(data, indent=1, ensure_ascii=False, default=str))
@@ -1961,6 +2032,15 @@ def main():
     twentytwo.add_argument("--decision", default="approve", choices=["approve", "reject"])
     twentytwo.add_argument("--url", default="http://127.0.0.1:8840")
     twentytwo.set_defaults(func=ep22, real=False)
+
+    twentythree = commands.add_parser("ep23", help="the saga pattern: compensate in reverse, survive a crash")
+    twentythree.add_argument("mode", choices=["run", "crash", "child"])
+    twentythree.add_argument("--fail-email", action="store_true", help="run: step 4 fails for good")
+    twentythree.add_argument("--flaky-email", type=int, default=0, help="run: step 4 times out this many times")
+    twentythree.add_argument("--functional", action="store_true", help="the @entrypoint / @task version")
+    twentythree.add_argument("--no-keys", action="store_true", help="crash: without idempotency keys")
+    twentythree.add_argument("--thread")
+    twentythree.set_defaults(func=ep23, real=False)
 
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")

@@ -37,6 +37,14 @@ TABLES = [
         body TEXT NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )""",
+    # ep23: a saga's compensation for a payment
+    """CREATE TABLE IF NOT EXISTS refunds (
+        id SERIAL PRIMARY KEY,
+        idem_key TEXT UNIQUE,
+        payment_id INTEGER NOT NULL REFERENCES payments (id),
+        amount INTEGER NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )""",
 ]
 
 
@@ -106,3 +114,28 @@ def holds_for(booking):
     """Every hold made for one booking, oldest first."""
     with connect() as conn:
         return conn.execute("SELECT * FROM holds WHERE booking = %s ORDER BY id", (booking,)).fetchall()
+
+
+def refund_payment(payment_id, key=None):
+    """ep23: give the money back. The same key never refunds twice."""
+    with connect() as conn:
+        earlier = find(conn, "refunds", key)
+        if earlier is not None:
+            return {"refund_id": f"RF-{earlier['id']}", "amount": earlier["amount"], "repeated": True}
+        payment = conn.execute("SELECT * FROM payments WHERE id = %s",
+                               (int(payment_id.removeprefix("PAY-")),)).fetchone()
+        row = conn.execute("INSERT INTO refunds (idem_key, payment_id, amount) VALUES (%s, %s, %s) RETURNING id",
+                           (key, payment["id"], payment["amount"])).fetchone()
+    return {"refund_id": f"RF-{row['id']}", "amount": payment["amount"], "repeated": False}
+
+
+def saga_records(booking):
+    """ep23: what really happened for one booking: holds, payments, refunds."""
+    with connect() as conn:
+        holds = conn.execute("SELECT id, released FROM holds WHERE booking = %s ORDER BY id", (booking,)).fetchall()
+        payments = conn.execute("""SELECT p.id, p.amount FROM payments p JOIN holds h ON h.id = p.hold_id
+                                   WHERE h.booking = %s ORDER BY p.id""", (booking,)).fetchall()
+        refunds = conn.execute("""SELECT r.id, r.amount FROM refunds r JOIN payments p ON p.id = r.payment_id
+                                  JOIN holds h ON h.id = p.hold_id WHERE h.booking = %s ORDER BY r.id""",
+                               (booking,)).fetchall()
+    return {"holds": holds, "payments": payments, "refunds": refunds}
