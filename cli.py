@@ -67,6 +67,11 @@
     python cli.py ep17 reference            the group-trip job and its right answer, worked out in plain Python
     python cli.py ep17 inspect              what create_deep_agent builds: nodes, tools, prompt size ($0)
     python cli.py ep17 run --kind both [--hard]    the same job: ep07's orchestrator vs a deep agent, measured
+    python cli.py ep18 faults [--verbose]   break fake providers on purpose: what trips, who answers ($0)
+    python cli.py ep18 jitter               plain backoff vs full jitter, five clients
+    python cli.py ep18 graph                the same chain in LangGraph: timeout=, retry_policy=, error_handler=
+    python cli.py ep18 middleware [--live]  ModelRetryMiddleware + ModelFallbackMiddleware, and their order
+    python cli.py ep18 live                 the gateway on real models: Haiku 5.5 -> Gemini 2.5 Flash Lite
 """
 import argparse
 import json
@@ -1335,6 +1340,142 @@ def ep17(args):
     print_rows(rows, ["agent", "bookings right", "model calls", "tool calls", "tokens in / out", "time", "cost"])
 
 
+POLICY_QUESTION = "In one sentence: can a staff-grade employee fly business class on a 2-hour domestic flight?"
+
+
+def ep18(args):
+    import asyncio
+
+    import faults
+    import gateway
+    if args.mode == "faults":
+        rows, seconds = faults.run()
+        if args.verbose:
+            for row in rows:
+                print(f"\n== {row['scenario']}")
+                for event in row["events"]:
+                    print(f"   {event}")
+        print()
+        print_rows([[row["scenario"], row["tripped"], row["served_by"], row["attempts"], f"{row['seconds']} s"]
+                    for row in rows], ["scenario", "what tripped", "served by", "attempts", "time"])
+        print(f"\n   all scenarios: {seconds:.1f} s, $0 (fake providers)")
+        save_json("ep18-faults.json", rows)
+        return
+    if args.mode == "jitter":
+        for row in faults.jitter_table():
+            plain = ", ".join(f"{value:.2f}" for value in row["plain"])
+            jitter = ", ".join(f"{value:.2f}" for value in row["jitter"])
+            print(f"   client {row['client']}: plain [{plain}]   full jitter [{jitter}]")
+        return
+    if args.mode == "graph":
+        import fallback_graph
+        cases = [("healthy", [], []), ("A hangs", ["hang"] * 3, []), ("A fails once", ["error"], []),
+                 ("A and B fail", ["error"] * 3, ["error"] * 3)]
+        rows = []
+        for label, plan_a, plan_b in cases:
+            a = gateway.FakeProvider("model-A", plan_a)
+            b = gateway.FakeProvider("model-B", plan_b)
+            graph = fallback_graph.build_graph(a, b, timeout=0.3)
+            start = time.perf_counter()
+            out = asyncio.run(graph.ainvoke({"question": POLICY_QUESTION, "errors": []}))
+            rows.append([label, out["served_by"], a.calls, b.calls, f"{time.perf_counter() - start:.2f} s",
+                         "; ".join(out["errors"])[:90]])
+        print_rows(rows, ["case", "served by", "A calls", "B calls", "time", "errors seen by the handlers"])
+        return
+    if args.mode == "middleware":
+        import fallback_graph
+        rows = []
+        for order in ["fallback-outside", "retry-outside"]:
+            a = fallback_graph.FlakyModel(name="model-A")
+            b = fallback_graph.FlakyModel(name="model-B", fails=1)
+            agent = fallback_graph.middleware_agent(a, b, order=order, delay=0.05)
+            result = agent.invoke({"messages": [("user", POLICY_QUESTION)]})
+            rows.append([order, result["messages"][-1].content, a.calls, b.calls])
+        print_rows(rows, ["middleware order", "answer", "A calls", "B calls"])
+        if args.live:
+            middleware_live(rows)
+        return
+    budget.guard()
+    rows = asyncio.run(gateway_live())
+    print()
+    print_rows(rows, ["case", "served by", "attempts", "time", "cost"])
+    save_json("ep18-live.json", rows)
+
+
+async def gateway_live():
+    """All four cases in ONE event loop. The first version called asyncio.run() per case and crashed with
+    "Event loop is closed": the AsyncOpenAI client keeps its connections on the loop that opened them."""
+    import gateway
+    from tools import SEED
+    routes = gateway.default_routes()
+    haiku = routes[0].provider
+    policy = "\n".join(f"{item['id']}: {item['text']}" for item in SEED["policies"])
+    question = [{"role": "system", "content": "You answer YatraDesk travel-policy questions from this policy:\n" + policy},
+                {"role": "user", "content": POLICY_QUESTION}]
+    cases = [
+        ("normal", routes),
+        ("Haiku down (injected 500s)", [gateway.Route(gateway.Faulty(haiku, then="error")), routes[1]]),
+        ("Haiku timeout 0.01 s (real)", [gateway.Route(haiku, timeout=0.01), routes[1]]),
+        ("both down (injected), cached", [gateway.Route(gateway.Faulty(haiku, then="error")),
+                                          gateway.Route(gateway.Faulty(routes[1].provider, then="error"))]),
+    ]
+    shared_cache = {}
+    rows = []
+    for label, case_routes in cases:
+        chain = gateway.Gateway(case_routes, cache=shared_cache)
+        answer = await chain.complete(question)
+        print(f"\n== {label}: {answer.source}")
+        for event in answer.events:
+            print(f"   {event}")
+        print(f"   {answer.text[:200]}")
+        rows.append([label, answer.source, answer.attempts, f"{answer.seconds:.2f} s", f"${answer.cost:.6f}"])
+    return rows
+
+
+def middleware_live(rows):
+    """Real requests: how many HTTP calls one failing model call becomes, then a real fallback to Gemini."""
+    import llm
+    from langchain.agents import create_agent
+    from langchain.agents.middleware import ModelFallbackMiddleware, ModelRetryMiddleware
+    from langchain_openai import ChatOpenAI
+
+    import fallback_graph
+    print("\n== stacked retries: ModelRetryMiddleware(max_retries=2) on a model that always times out")
+    for sdk_retries in [None, 0]:
+        counter = fallback_graph.RequestCounter()
+        extra = {} if sdk_retries is None else {"max_retries": sdk_retries}
+        model = ChatOpenAI(model=llm.MODEL, base_url=llm.BASE_URL, api_key=llm.API_KEY, timeout=0.001,
+                           http_client=counter.client(), **extra)
+        agent = create_agent(model=model, tools=[], middleware=[
+            ModelRetryMiddleware(max_retries=2, initial_delay=0.1, on_failure="error")])
+        start = time.perf_counter()
+        failed = "no error"
+        try:
+            agent.invoke({"messages": [("user", POLICY_QUESTION)]})
+        except Exception as error:
+            failed = type(error).__name__
+        label = "SDK default" if sdk_retries is None else f"max_retries={sdk_retries}"
+        print(f"   ChatOpenAI {label}: {counter.requests} HTTP requests, {time.perf_counter() - start:.1f} s, {failed}")
+    budget.guard()
+    print("\n== ModelFallbackMiddleware: Haiku times out (0.01 s), Gemini 2.5 Flash Lite answers")
+    meter = llm.CostMeter()
+    haiku = ChatOpenAI(model=llm.MODEL, base_url=llm.BASE_URL, api_key=llm.API_KEY, timeout=0.01, max_retries=0)
+    gemini = ChatOpenAI(model="google/gemini-2.5-flash-lite", base_url=llm.BASE_URL, api_key=llm.API_KEY,
+                        max_retries=0, max_tokens=200)
+    agent = create_agent(model=haiku, tools=[], middleware=[
+        ModelFallbackMiddleware(gemini), ModelRetryMiddleware(max_retries=1, initial_delay=0.1, on_failure="error")])
+    start = time.perf_counter()
+    result = agent.invoke({"messages": [("user", POLICY_QUESTION)]}, config={"callbacks": [meter]})
+    reply = result["messages"][-1]
+    print(f"   {reply.response_metadata.get('model_name')}: {reply.content[:200]}")
+    print(f"   {time.perf_counter() - start:.1f} s, {meter.tokens_in} in / {meter.tokens_out} out")
+
+
+def save_json(name, data):
+    Path("runtime").mkdir(exist_ok=True)
+    Path("runtime", name).write_text(json.dumps(data, indent=1, ensure_ascii=False, default=str))
+
+
 def draw(args):
     import trip_graph
     picture = trip_graph.graph.get_graph()
@@ -1494,6 +1635,12 @@ def main():
     seventeen.add_argument("--repeat", type=int, default=1)
     seventeen.add_argument("--hard", action="store_true", help="the Delhi people must land by 11:00")
     seventeen.set_defaults(func=ep17, real=True)
+
+    eighteen = commands.add_parser("ep18", help="a model gateway: timeout, retry, rate limit, breaker, fallback")
+    eighteen.add_argument("mode", choices=["faults", "jitter", "graph", "middleware", "live"])
+    eighteen.add_argument("--verbose", action="store_true", help="faults: print every event")
+    eighteen.add_argument("--live", action="store_true", help="middleware: real requests too")
+    eighteen.set_defaults(func=ep18, real=False)
 
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")
