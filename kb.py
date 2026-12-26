@@ -50,6 +50,15 @@ CREATE TABLE IF NOT EXISTS policy_chunks (
     embedding_plain vector({DIMENSIONS}) NOT NULL     -- the chunk alone
 );
 CREATE INDEX IF NOT EXISTS policy_chunks_hnsw ON policy_chunks USING hnsw (embedding vector_cosine_ops);
+
+-- ep09: the words of every chunk for keyword search, and one row per (chunk, word) for BM25 (hybrid.py)
+ALTER TABLE policy_chunks ADD COLUMN IF NOT EXISTS tsv tsvector
+    GENERATED ALWAYS AS (to_tsvector('english', heading || ' ' || context || ' ' || text)) STORED;
+CREATE INDEX IF NOT EXISTS policy_chunks_tsv ON policy_chunks USING gin (tsv);
+CREATE MATERIALIZED VIEW IF NOT EXISTS policy_terms AS
+    SELECT c.id AS chunk_id, t.lexeme, cardinality(t.positions) AS tf
+    FROM policy_chunks c, unnest(c.tsv) AS t;
+CREATE INDEX IF NOT EXISTS policy_terms_lexeme ON policy_terms (lexeme);
 """
 
 CONTEXT_PROMPT = """<document>
@@ -173,6 +182,8 @@ def reindex(conn, folder=docs_parse.POLICY_DIR, chat=None, contextual=True):
     for doc_id in set(known) - seen:
         conn.execute("DELETE FROM policy_docs WHERE doc_id = %s", (doc_id,))
         counts["deleted"] += 1
+    if counts["new"] or counts["changed"] or counts["deleted"]:
+        conn.execute("REFRESH MATERIALIZED VIEW policy_terms")   # BM25's word table is a snapshot (ep09)
     counts["chunks_total"] = conn.execute("SELECT count(*) AS n FROM policy_chunks").fetchone()["n"]
     counts["seconds"] = round(time.perf_counter() - start, 1)
     counts["spend"] = spend

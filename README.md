@@ -62,6 +62,7 @@ your CPU. The first run downloads them from Hugging Face (about 70 MB for `thenl
 | ep06 | MCP: our own flight-search server (FastMCP), a client, the agent using it through `langchain.mcp.MCPAdapter`, then a third-party server (`mcp-server-time`) | `python mcp_server.py --http`, then `python cli.py ep06 inspect`, `python cli.py ep06 agent T-05 [--transport stdio]`, `python cli.py ep06 agent T-09 --time` |
 | ep07 | Multi-agent: orchestrator-worker with subagents, a handoff with `Command(graph=Command.PARENT)`, and A2A between two agents with `a2a-sdk` | `python cli.py ep07 orchestrate T-10`, `python a2a_policy.py` then `python cli.py ep07 orchestrate T-10 --policy a2a`, `python cli.py ep07 handoff T-05` |
 | ep08 | RAG over 39 travel policies (34 markdown, 5 PDF): parsing (headings from font sizes, tables rebuilt as sentences), parent-child chunks, contextual retrieval, `gte-small` embeddings in Postgres + pgvector with an HNSW index, re-index of changed files only, answers with checked citations; ep07's policy desk now searches the library | `python cli.py ep08 index`, `python cli.py ep08 search "..."`, `python cli.py ep08 ask "..."`, `python cli.py ep08 desk "..."`, `python cli.py ep08 explain` |
+| ep09 | Hybrid search inside Postgres: BM25 written by hand in SQL over `tsvector` (Postgres's `ts_rank` has no IDF), vectors, RRF, metadata filters (airline, valid on today's date, `hnsw.iterative_scan`), and a hand-made 40-question golden set scored with recall@5, MRR and nDCG@10 written by hand | `python cli.py ep09 eval`, `python cli.py ep09 search "..." --method bm25\|fts-all\|fts-any\|vector\|hybrid [--no-filters]`, `python cli.py ep09 hnsw-filter`, `python scripts/compare_embedders.py` |
 
 Real runs, timings, costs and API notes for episodes 1–7: [`docs/milestone1-results.md`](docs/milestone1-results.md).
 
@@ -89,6 +90,9 @@ Real runs, timings, costs and API notes for episodes 1–7: [`docs/milestone1-re
 | `kb.py` | ep08: the knowledge base in Postgres: schema, embeddings, context lines, incremental re-index, vector search, parents |
 | `llm_cache.py` | ep08: model answers saved in `data/llm_cache/`, so re-indexing costs $0 |
 | `rag.py` | ep08: retrieve → parents → answer with citations → citation check, and the policy desk's `search_policies` tool |
+| `hybrid.py` | ep09: BM25 in SQL, Postgres full-text search, vector search with filters, RRF, `filters_for(question)` |
+| `data/golden.json` | ep09: 40 questions with the sections that answer them (graded 2 / 1), by kind: keyword, paraphrase, vague, airline, stale, multi |
+| `evals.py` | ep09: recall@k, MRR, nDCG@k by hand, `evaluate()` and the tables |
 | `budget.py` | the daily spend guard |
 | `fake_llm.py` | the scripted model for tests |
 

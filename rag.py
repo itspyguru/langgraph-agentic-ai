@@ -4,6 +4,7 @@ retrieve small chunks -> keep the best sections -> send their whole documents (t
 and cites section ids like [gw-refunds#no-show] -> we check every citation is a section we really sent."""
 import re
 
+import hybrid
 import kb
 import llm
 
@@ -20,8 +21,8 @@ Question: {question}"""
 
 
 def retrieve(conn, question, k=10):
-    """The search the policy desk uses. ep08: vector search over the child chunks."""
-    return kb.top_sections(kb.vector_search(conn, question, k=k * 3), k)
+    """The search the policy desk uses. ep08: vector search over the child chunks. ep09: hybrid + filters."""
+    return hybrid.retrieve(conn, question, k)
 
 
 def format_sources(documents):

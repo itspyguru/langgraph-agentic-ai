@@ -29,6 +29,9 @@
     python cli.py ep08 ask "lounge?"        an answer with citations, and the citation check
     python cli.py ep08 desk "lounge?"       ep07's policy desk agent, now searching the library
     python cli.py ep08 explain "lounge?"    does Postgres really use the HNSW index?
+    python cli.py ep09 search "TDAC?" --method bm25   one search method: vector, fts-all, fts-any, bm25, hybrid
+    python cli.py ep09 eval                 every method on the 40-question golden set: recall@5, MRR, nDCG@10
+    python cli.py ep09 hnsw-filter          why an HNSW search with a filter can return fewer rows than asked for
 """
 import argparse
 import time
@@ -332,6 +335,106 @@ def ep08(args):
           f" ${meter.cost:.5f}")
 
 
+def search_methods(conn):
+    """Every ep09 search method, as question -> ranked chunks. "+ filters" adds the filters the question pins down."""
+    import hybrid
+
+    def filters(question):
+        return hybrid.filters_for(question["question"])
+
+    return {
+        "vector, chunk text only": lambda q: hybrid.vector_search(conn, q["question"], column="embedding_plain"),
+        "vector, model's context line": lambda q: hybrid.vector_search(conn, q["question"],
+                                                                       column="embedding_context"),
+        "vector, title > heading": lambda q: hybrid.vector_search(conn, q["question"]),
+        "Postgres FTS, all words": lambda q: hybrid.fts_search(conn, q["question"], match="all"),
+        "Postgres FTS, any word": lambda q: hybrid.fts_search(conn, q["question"], match="any"),
+        "BM25 (by hand, in SQL)": lambda q: hybrid.bm25_search(conn, q["question"]),
+        "hybrid (vector + BM25, RRF)": lambda q: hybrid.hybrid_search(conn, q["question"]),
+        "vector + filters": lambda q: hybrid.vector_search(conn, q["question"], filters=filters(q)),
+        "BM25 + filters": lambda q: hybrid.bm25_search(conn, q["question"], filters=filters(q)),
+        "hybrid + filters": lambda q: hybrid.hybrid_search(conn, q["question"], filters=filters(q)),
+    }
+
+
+def run_eval(methods, names=None, save=None):
+    import json
+
+    import evals
+    import kb
+    golden = evals.load_golden()["questions"]
+    kb.embedder()                    # load the model first, so the times are search times
+    results = []
+    for name, search in methods.items():
+        if names and name not in names:
+            continue
+
+        def ranked(question, search=search):
+            return [section["section_id"] for section in kb.top_sections(search(question), 10)]
+
+        results.append(evals.evaluate(ranked, golden, name))
+    evals.print_table(results)
+    evals.print_kinds(results)
+    if save:
+        Path("runtime").mkdir(exist_ok=True)
+        Path(save).write_text(json.dumps(results, indent=1))
+        print(f"\n   every row saved in {save}")
+    return results
+
+
+def ep09(args):
+    import hybrid
+    import kb
+    conn = kb.connect()
+    kb.setup(conn)
+    methods = search_methods(conn)
+    if args.mode == "eval":
+        run_eval(methods, save="runtime/eval-ep09.json")
+        return
+    if args.mode == "hnsw-filter":
+        hnsw_filter_demo(conn, args)
+        return
+    names = {"vector": "vector, title > heading", "fts-all": "Postgres FTS, all words",
+             "fts-any": "Postgres FTS, any word", "bm25": "BM25 (by hand, in SQL)",
+             "hybrid": "hybrid (vector + BM25, RRF)"}
+    filters = None
+    if not args.no_filters:
+        filters = hybrid.filters_for(args.text)
+    print(f"   filters: {filters}")
+    search = {"vector": hybrid.vector_search, "fts-all": hybrid.fts_search, "fts-any": hybrid.fts_search,
+              "bm25": hybrid.bm25_search, "hybrid": hybrid.hybrid_search}[args.method]
+    kb.embedder()
+    start = time.perf_counter()
+    if args.method.startswith("fts"):
+        hits = search(conn, args.text, filters=filters, match=args.method[4:])
+    else:
+        hits = search(conn, args.text, filters=filters)
+    seconds = time.perf_counter() - start
+    print(f"   {names[args.method]}: {len(hits)} chunks")
+    for hit in kb.top_sections(hits, args.k):
+        print(f"   {hit['score']:8.4f}  {hit['section_id']:<48} {hit['text'][:50]}")
+    print(f"   {seconds * 1000:.0f} ms")
+
+
+def hnsw_filter_demo(conn, args):
+    """pgvector's HNSW index finds hnsw.ef_search nearest chunks first and filters them after. A tight filter
+    can leave fewer than LIMIT rows. pgvector 0.8+ can keep scanning: SET hnsw.iterative_scan."""
+    import kb
+    question = kb.embed_query("Which visa do I need?")
+    query = """SELECT c.section_id FROM policy_chunks c JOIN policy_docs d USING (doc_id)
+               WHERE d.topic = 'visa' ORDER BY c.embedding <=> %s LIMIT 20"""
+    total = conn.execute("SELECT count(*) AS n FROM policy_chunks c JOIN policy_docs d USING (doc_id) "
+                         "WHERE d.topic = 'visa'").fetchone()["n"]
+    print(f"   {total} visa chunks in the table, we ask for 20")
+    conn.execute("SET enable_seqscan = off")   # a table this small is scanned, not indexed: force the index
+    conn.execute("SET hnsw.ef_search = 20")
+    for scan in ("off", "relaxed_order"):
+        conn.execute(f"SET hnsw.iterative_scan = {scan}")
+        rows = conn.execute(query, (question,)).fetchall()
+        print(f"   hnsw.ef_search = 20, hnsw.iterative_scan = {scan:<13} -> {len(rows)} rows")
+    conn.execute("RESET ALL")
+
+
 def draw(args):
     import trip_graph
     picture = trip_graph.graph.get_graph()
@@ -416,6 +519,14 @@ def main():
     eight.add_argument("--k", type=int, default=5)
     eight.add_argument("--no-context", action="store_true", help="index without the model's context lines")
     eight.set_defaults(func=ep08, real=True)
+
+    nine = commands.add_parser("ep09", help="hybrid search in Postgres, metadata filters, a golden set + metrics")
+    nine.add_argument("mode", choices=["search", "eval", "hnsw-filter"])
+    nine.add_argument("text", nargs="?", default="What is the fee to cancel a Jugnu Air Lite fare a week before?")
+    nine.add_argument("--method", choices=["vector", "fts-all", "fts-any", "bm25", "hybrid"], default="hybrid")
+    nine.add_argument("--no-filters", action="store_true")
+    nine.add_argument("--k", type=int, default=5)
+    nine.set_defaults(func=ep09, real=False)
 
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")
