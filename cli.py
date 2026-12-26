@@ -76,6 +76,9 @@
     python cli.py ep19 semantic             a semantic cache on gte-small: right hits, false hits, the facts guard
     python cli.py ep19 prefix               Anthropic prompt caching through OpenRouter, measured (cost, TTFT)
     python cli.py ep19 kv [--context 8192]  the KV cache: memory per token, per user, users per T4
+    python cli.py ep20 results              the Kaggle T4 run: vLLM spike, KV cache, prefix caching, speculative decoding
+    python cli.py ep20 build                write kaggle/bench/bench.py, then kaggle kernels push -p kaggle/bench
+    python cli.py ep20 gateway --url URL    the ep18 gateway with a running vLLM server as model A
 """
 import argparse
 import json
@@ -1573,6 +1576,74 @@ def llm_model_name():
     return llm.MODEL
 
 
+def ep20(args):
+    import own_model
+    if args.mode == "build":
+        import subprocess
+        import sys
+        command = [sys.executable, "scripts/make_kaggle_bench.py", "--vllm", args.vllm]
+        command += ["--backend", args.backend] if args.backend else []
+        subprocess.run(command, check=True)
+        print("   wrote kaggle/bench/bench.py: cd kaggle/bench && kaggle kernels push -p .")
+        return
+    if args.mode == "gateway":
+        import asyncio
+
+        import gateway
+        budget.guard()
+        chain = gateway.Gateway(own_model.own_routes(args.url))
+        answer = asyncio.run(chain.complete([{"role": "user", "content": POLICY_QUESTION}]))
+        print(f"   {answer.source}: {answer.text[:200]}")
+        for event in answer.events:
+            print(f"   {event}")
+        return
+    if not own_model.RESULTS.exists():
+        print("   no Kaggle results in this checkout yet: python cli.py ep20 build, then")
+        print("   cd kaggle/bench && kaggle kernels push -p . && kaggle kernels output cybiqonai/yatradesk-vllm-t4-bench")
+        return
+    results = own_model.load_results()
+    spike = json.loads(Path("docs/ep20-spike.json").read_text())
+    print(f"   GPU: {results['gpu']}")
+    print(f"   vLLM: {results['versions']}")
+    print(f"   spike: {spike['verdict']}")
+    for attempt in spike["attempts"]:
+        outcome = attempt.get("result", {}).get("gen_s")
+        print(f"     {attempt['label']}: {'generated in ' + str(outcome) + ' s' if outcome else 'FAILED'}")
+    print()
+    for run in results["runs"]:
+        if "error" in run:
+            print(f"   {run['label']}: did not start")
+            continue
+        print(f"   {run['label']}: started in {run['startup_s']} s, weights {run.get('weights_gib')} GiB, KV cache "
+              f"{run.get('kv_cache_gib')} GiB = {run.get('kv_cache_tokens', 0):,} tokens, backends {run.get('backends')}")
+    print()
+    rows = []
+    for row in own_model.load_rows(results):
+        per_user = row["kv_tokens_per_user"]
+        hits = row["prefix_hit_rate"]
+        rows.append([row["server"], row["users"], f"{row['ttft_p50'] * 1000:.0f} ms", f"{row['ttft_p95'] * 1000:.0f} ms",
+                     row["tps_user"], row["tps_total"], f"{row['kv_peak']:.1f}%",
+                     "-" if per_user is None else f"{per_user:,.0f}", "-" if hits is None else f"{hits:.0%}"])
+    print_rows(rows, ["server", "users", "TTFT p50", "TTFT p95", "tok/s per user", "tok/s total", "KV cache peak",
+                      "KV tokens per user", "prefix cache hits"])
+    print()
+    rows = []
+    for row in own_model.speculative_rows(results):
+        if "error" in row:
+            rows.append([row["server"], "did not start", "", "", "", row["error"]])
+            continue
+        rows.append([row["server"], row.get("single_copy"), f"{row.get('single_copy_speedup', 1):.2f}x",
+                     row.get("single_free"), f"{row.get('single_free_speedup', 1):.2f}x",
+                     f"accepted {row.get('single_copy_acceptance')} / {row.get('single_free_acceptance')}"])
+    print_rows(rows, ["server", "copy task tok/s", "speed-up", "free task tok/s", "speed-up", "notes"])
+    print()
+    on = own_model.run_by_label(results, "prefix-on")
+    if on and on.get("gateway"):
+        print_rows([[row["call"], row["served_by"], row["attempts"], f"{row['seconds']:.2f} s",
+                     (row["events"] or [""])[-1][:80]] for row in on["gateway"]],
+                   ["call", "served by", "attempts", "time", "last gateway event"])
+
+
 def save_json(name, data):
     Path("runtime").mkdir(exist_ok=True)
     Path("runtime", name).write_text(json.dumps(data, indent=1, ensure_ascii=False, default=str))
@@ -1748,6 +1819,13 @@ def main():
     nineteen.add_argument("mode", choices=["exact", "semantic", "prefix", "kv"])
     nineteen.add_argument("--context", type=int, default=8192, help="kv: tokens per user")
     nineteen.set_defaults(func=ep19, real=False)
+
+    twenty = commands.add_parser("ep20", help="our own model on a free Kaggle T4 with vLLM, measured")
+    twenty.add_argument("mode", choices=["results", "build", "gateway"])
+    twenty.add_argument("--vllm", default="vllm", help="build: the pip spec Kaggle installs")
+    twenty.add_argument("--backend", help="build: force an attention backend")
+    twenty.add_argument("--url", default="http://127.0.0.1:8000/v1", help="gateway: a vLLM server")
+    twenty.set_defaults(func=ep20, real=False)
 
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")
