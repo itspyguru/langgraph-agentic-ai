@@ -91,6 +91,10 @@
     python cli.py ep24 run [--export console|langfuse]   10 bookings traced: cost, tokens, p50/p95, thumbs
     python cli.py ep24 sdk --trips T-05     the same with Langfuse's own CallbackHandler (needs the keys)
     python cli.py ep24 check-cloud          are the Langfuse Cloud keys right? sends one trace + one score
+    python cli.py ep25 eval [--versions v1 v2]   the policy desk on 20 golden questions: judge, faithfulness, relevance
+    python cli.py ep25 errors               every answer that failed, with the judge's reason (error analysis, $0)
+    python cli.py ep25 pairwise             v1 against v2, the judge asked twice in swapped order
+    python cli.py ep25 calibrate            confidence buckets, ECE, "say I'm not sure", the judge vs a person ($0)
 """
 import argparse
 import json
@@ -1890,6 +1894,94 @@ def ep24(args):
                                          "requests": [vars(request) for request in requests]})
 
 
+def fmt_num(value, digits=2):
+    return "-" if value is None else f"{value:.{digits}f}"
+
+
+def ep25(args):
+    import llm_evals
+    if args.mode == "eval":
+        for version in args.versions:
+            budget.guard()
+            print(f"== {version}: 20 answers, each judged by rubric, faithfulness and relevance", flush=True)
+            rows = llm_evals.evaluate(version, judge=not args.no_judge)
+            save_json(f"ep25-{version}.json", rows)
+            print_ep25_scores(version, rows)
+        return
+    runs = {version: json.loads(Path("runtime", f"ep25-{version}.json").read_text()) for version in args.versions}
+    if args.mode == "table":
+        for version, rows in runs.items():
+            print_ep25_scores(version, rows)
+        return
+    if args.mode == "errors":
+        for version, rows in runs.items():
+            print(f"== {version}: every answer that did not pass, and why (error analysis)")
+            for row in rows:
+                if row["judge"]["pass"]:
+                    continue
+                print(f"   {row['id']} [{row['judge']['failure']}, score {row['judge']['score']}] {row['question']}")
+                print(f"      answer: {row['answer'][:230]}")
+                print(f"      judge:  {row['judge']['reason'][:200]}")
+            print(f"   failure types: {llm_evals.failure_counts(rows)}")
+        return
+    if args.mode == "pairwise":
+        budget.guard()
+        first, second = args.versions
+        items = {item["id"]: item for item in llm_evals.load_golden()}
+        tally = {"x": 0, "y": 0, "tie": 0, "inconsistent": 0}
+        cost = 0.0
+        results = []
+        for row_x, row_y in zip(runs[first], runs[second]):
+            verdict = llm_evals.pairwise(items[row_x["id"]], row_x["answer"], row_y["answer"])
+            tally[verdict["verdict"]] += 1
+            cost += verdict["cost"]
+            results.append({"id": row_x["id"], **verdict})
+            print(f"   {row_x['id']:<4} orders {verdict['orders']} -> {verdict['verdict']}", flush=True)
+        save_json(f"ep25-pairwise-{first}-{second}.json", results)
+        print(f"== {first} wins {tally['x']}, {second} wins {tally['y']}, tie {tally['tie']}, "
+              f"inconsistent (the judge followed the order) {tally['inconsistent']}   ${cost:.5f}")
+        return
+    if args.mode == "calibrate":
+        for text, scored in llm_evals.same_answer_scores(runs).items():
+            print(f"== the same answer, word for word, {len(scored)} times: judge scores {[s[2] for s in scored]}")
+            print(f"   {text[:110]!r} ({', '.join(f'{v} {i}' for v, i, _ in scored)})")
+        for version, rows in runs.items():
+            table, ece = llm_evals.reliability(rows)
+            print(f"== {version}: what the desk said about its own confidence, against the judge's pass")
+            for line in table:
+                print(f"   confidence {line['bucket']}: {line['n']:>2} answers, said {fmt_num(line['confidence'])}, "
+                      f"right {fmt_num(line['accuracy'])}")
+            print(f"   expected calibration error (ECE): {ece:.3f}")
+            for point in llm_evals.abstain_curve(rows):
+                print(f"   answer only when confidence >= {point['threshold']:.2f}: coverage {point['coverage']:.0%}, "
+                      f"right {fmt_num(point['accuracy'])}")
+            labels = {key: value for key, value in (llm_evals.load_labels().get(version) or {}).items()
+                      if value is not None}
+            if not labels:
+                print("   the judge vs a person: PENDING (nobody has labelled these answers yet: data/answer_labels.json)")
+            else:
+                judge = {row["id"]: row["judge"]["pass"] for row in rows}
+                agree, kappa, count = llm_evals.agreement(judge, labels)
+                print(f"   the judge vs a person, on {count} answers: agree {agree:.0%}, Cohen's kappa "
+                      f"{fmt_num(kappa)}{'' if kappa is not None else ' (both said pass every time: no signal)'}")
+                for row in rows:
+                    if row["id"] in labels and labels[row["id"]] != row["judge"]["pass"]:
+                        print(f"      disagree on {row['id']}: person {labels[row['id']]}, judge {row['judge']['pass']}"
+                              f" ({row['judge']['reason'][:120]})")
+
+
+def print_ep25_scores(version, rows):
+    import llm_evals
+    s = llm_evals.scores(rows)
+    print(f"   {version}: judge pass {fmt_num(s['judge_pass'])}, mean score {fmt_num(s['judge_score'])}, "
+          f"facts {fmt_num(s['facts'])}, faithfulness {fmt_num(s['faithfulness'])}, "
+          f"relevance {fmt_num(s['relevance'])}")
+    print(f"       said 'not covered' on {s['abstained_right']}/{s['unanswerable']} unanswerable and on "
+          f"{s['abstained_wrong']} answerable; bad JSON {s['bad_format']}; "
+          f"${s['cost_per_answer']:.6f} per answer, ${s['eval_cost']:.5f} for the whole eval")
+    print(f"       failure types: {llm_evals.failure_counts(rows)}")
+
+
 @contextmanager
 def saga_graph(args):
     import saga
@@ -2112,6 +2204,12 @@ def main():
     twentyfour.add_argument("--trips", nargs="+", default=[f"T-{n:02d}" for n in range(1, 11)])
     twentyfour.add_argument("--export", default="memory", choices=["memory", "console", "langfuse"])
     twentyfour.set_defaults(func=ep24, real=True)
+
+    twentyfive = commands.add_parser("ep25", help="LLM evals: golden set, LLM-as-judge, faithfulness, calibration")
+    twentyfive.add_argument("mode", choices=["eval", "table", "errors", "pairwise", "calibrate"])
+    twentyfive.add_argument("--versions", nargs="+", default=["v1", "v2", "v3"])
+    twentyfive.add_argument("--no-judge", action="store_true", help="eval: answers + the $0 fact check only")
+    twentyfive.set_defaults(func=ep25, real=False)
 
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")
