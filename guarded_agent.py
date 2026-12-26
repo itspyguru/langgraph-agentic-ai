@@ -29,7 +29,8 @@ class Spy(AgentMiddleware):
         return any(value in text for text in self.seen)
 
 
-def build(guard="hand", pii_kind="hand", model=None, classifier=None, vault=None, spy=None, extra_tools=None):
+def build(guard="hand", pii_kind="hand", model=None, classifier=None, vault=None, spy=None, extra_tools=None,
+          extra_middleware=None):
     middleware = []
     if guard == "hand":
         middleware.append(guardrails.make_injection_guard(classifier))
@@ -37,6 +38,7 @@ def build(guard="hand", pii_kind="hand", model=None, classifier=None, vault=None
         middleware.append(pii.MaskPII(vault))
     elif pii_kind == "builtin":
         middleware.extend(pii.builtin_pii_middleware())
+    middleware.extend(extra_middleware or [])
     middleware.append(ModelCallLimitMiddleware(run_limit=12, exit_behavior="end"))
     if spy is not None:
         middleware.append(spy)

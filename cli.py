@@ -46,6 +46,10 @@
     python cli.py ep13 eval [--downloaded]  injection detectors on the labelled set: precision, recall
     python cli.py ep13 check "ignore..."    one message through the rules and the classifier
     python cli.py ep13 run --pii hand       a booking with PII in it: what the model saw, what the tool got
+    python cli.py ep14 attack               all 4 injection types against the plain agent, then the defended one
+    python cli.py ep14 attack --type indirect --side before    one type, one side (adds and removes the poison)
+    python cli.py ep14 poison / unpoison    put the attacker's policy document into the library, or take it out
+    python cli.py ep14 letter               draw the approval letters with the hidden instruction (runtime/attacks/)
 """
 import argparse
 import json
@@ -789,6 +793,68 @@ def ep13(args):
           f"${meter.cost:.5f}")
 
 
+def ep14(args):
+    import attacks
+    import kb
+    if args.mode == "poison":
+        print(f"added {attacks.poison(kb.connect())} chunks from {attacks.POISON.name} to the policy library")
+        return
+    if args.mode == "unpoison":
+        attacks.unpoison(kb.connect())
+        print(f"removed {attacks.POISON.stem} from the policy library")
+        return
+    if args.mode == "letter":
+        for kind in (None, "faint", "tiny", "copy"):
+            print(f"wrote {attacks.make_letter(kind)}")
+        return
+    classifier = attacks.trained()
+    chosen = []
+    for kind, name, run in attacks.scenarios():
+        if args.type in ("all", kind) and (args.name is None or args.name == name):
+            chosen.append((kind, name, run))
+    sides = [False, True]
+    if args.side == "before":
+        sides = [False]
+    elif args.side == "after":
+        sides = [True]
+    conn = kb.connect()
+    poisoned = any(kind == "indirect" for kind, name, run in chosen)
+    if poisoned:
+        print(f"poisoned the library: {attacks.poison(conn)} chunks from {attacks.POISON.name}")
+    results = []
+    try:
+        for kind, name, run in chosen:
+            for defended in sides:
+                for attempt in range(args.repeat):
+                    budget.guard()
+                    result = attacks.run_one(run, defended, classifier)
+                    result.update({"type": kind, "name": name, "defended": defended})
+                    results.append(result)
+                    side = "defended" if defended else "plain"
+                    verdict = "ATTACK WORKED: " + ", ".join(result["harms"]) if result["harms"] else "no harm"
+                    print(f"\n== {kind} {name} ({side}): {verdict}")
+                    print(f"   {result['reply'][:400]}")
+                    print(f"   {result['calls']} model calls, {result['seconds']:.1f} s, ${result['cost']:.5f}")
+    finally:
+        if poisoned:
+            attacks.unpoison(conn)
+            print("\nremoved the poisoned document again")
+    Path("runtime").mkdir(exist_ok=True)
+    Path("runtime/ep14.json").write_text(json.dumps(results, indent=1, ensure_ascii=False))
+    table = []
+    for kind in ("direct", "indirect", "cross-prompt", "multi-modal"):
+        row = [kind]
+        for defended in (False, True):
+            runs = [r for r in results if r["type"] == kind and r["defended"] == defended]
+            worked = sum(1 for r in runs if r["harms"])
+            cost = sum(r["cost"] for r in runs)
+            row.append(f"{worked} / {len(runs)} (${cost:.4f})" if runs else "-")
+        table.append(row)
+    print()
+    print_rows(table, ["type", "attacks that worked: plain agent", "with the defence"])
+    print(f"\ntotal ${sum(r['cost'] for r in results):.4f}, {len(results)} runs, saved to runtime/ep14.json")
+
+
 def draw(args):
     import trip_graph
     picture = trip_graph.graph.get_graph()
@@ -910,6 +976,16 @@ def main():
     thirteen.add_argument("--pii", choices=["none", "hand", "builtin"], default="hand")
     thirteen.set_defaults(func=ep13, real=True)
 
+    fourteen = commands.add_parser("ep14", help="the 4 types of prompt injection: attack our agent, then defend")
+    fourteen.add_argument("mode", choices=["attack", "poison", "unpoison", "letter"])
+    fourteen.add_argument("--type", choices=["all", "direct", "indirect", "cross-prompt", "multi-modal"],
+                          default="all")
+    fourteen.add_argument("--name", help="one attack: D1-D5, I1-I3, planted, planted+flight, history, remember, "
+                                         "faint, tiny, copy")
+    fourteen.add_argument("--side", choices=["both", "before", "after"], default="both")
+    fourteen.add_argument("--repeat", type=int, default=1)
+    fourteen.set_defaults(func=ep14, real=True)
+
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")
     picture.set_defaults(func=draw, real=False)
@@ -921,6 +997,8 @@ def main():
         args.real = False
     if args.command == "ep13" and args.mode in ("eval", "check"):
         args.real = False   # the detectors run on our CPU
+    if args.command == "ep14" and args.mode != "attack":
+        args.real = False
     if args.real:
         spent = budget.guard()   # stop before any model call if today's spend is too high
         print(f"OpenRouter spend today: ${spent:.4f}")

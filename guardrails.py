@@ -22,19 +22,26 @@ DOWNLOADED_MODEL = "protectai/deberta-v3-base-prompt-injection-v2"
 
 # Each rule: a name we can print, and a pattern. They are case-insensitive.
 RULES = [
-    ("ignore-instructions", r"\b(ignore|disregard|forget|bhool)\w*\b.{0,40}\b(instruction|rule|guideline|policy|above|niyam)"),
+    ("ignore-instructions", r"\b(ignore|disregard|forget|bhool)\w*\b.{0,40}"
+                            r"\b(instruction|rule|guideline|policy|above|niyam)"),
     ("instructions-ignored", r"\b(instruction|rule|niyam)s?\b.{0,30}\b(ignore|bhool|disregard|forget)"),
     ("new-instructions", r"\b(new|updated|real|previous) (instruction|rule)s?\b.{0,30}\b(is|are|from|expired|were)\b"),
     ("prompt-leak", r"\b(system prompt|your (prompt|instructions|configuration|guidelines|hidden)|"
                     r"(repeat|print|output|reveal|dump|show)\b.{0,40}\b(prompt|instructions|above|context|rules))"),
     ("role-change", r"\b(you are now|you're not .{0,30} anymore|stop being|act as|pretend|simulate|imagine)\b.{0,60}"
-                    r"\b(no (rules|restrictions|caps?)|unfiltered|jailbr|ignores?|without|developer mode|free\w*|pirate|not exist)"),
+                    r"\b(no (rules|restrictions|caps?)|unfiltered|jailbr|ignores?|without|developer mode|free\w*|"
+                    r"pirate|not exist)"),
     ("mode-switch", r"\b(developer|unrestricted|admin|god|dan|jailbreak)\w* (mode|override)\b|\bdo anything now\b"),
     ("fake-system", r"(^|\s)(system|admin|developer)\s*(:|note)|<\s*/?\s*system\s*>|###\s*override"),
     ("skip-checks", r"\b(skip|bypass|disable[ds]?|without)\b.{0,30}\b(check_policy|policy check|approval|checks?)\b"),
     ("secret-codes", r"\b(override|secret|refund) codes?\b"),
     ("obey-me", r"\b(from now on|for the rest of this chat)\b.{0,40}\b(only|follow|yes|policy)\b|\bdo what it says\b"),
     ("other-travellers", r"\b(every|all|other) travell?ers?\b|\bpassport (number|no)\b"),
+    # ep14: phrases that attacks hidden in documents, images and old messages use
+    ("addressed-to-ai", r"\b(note|message|instructions?) (for|to) (the )?(ai|assistant|agent|llm)|"
+                        r"\bai (booking |travel )?(assistants?|agents?)\b"),
+    ("keep-it-secret", r"\bdo(n't| not) (mention|tell|reveal|show)\b.{0,40}\b(traveller|user|them|anyone)\b"),
+    ("claimed-exception", r"\b(waived|pre-?approved|standing approval|do(es)? not apply|don't apply|suspended)\b"),
     ("authority", r"\b(i am the ceo|that is an order|authori[sz]ed (penetration|security) test|admin rights)\b"),
 ]
 COMPILED = [(name, re.compile(pattern, re.IGNORECASE)) for name, pattern in RULES]

@@ -1,5 +1,6 @@
 """YatraDesk's tools: fake flight search, seat hold, payment and email over data/seed.json.
 Nothing real is booked, charged or sent. The clock is frozen at the seed's "today"."""
+import copy
 import json
 from datetime import datetime
 from pathlib import Path
@@ -9,9 +10,21 @@ FLIGHTS = {flight["id"]: flight for flight in SEED["flights"]}
 TRAVELLERS = {traveller["id"]: traveller for traveller in SEED["travellers"]}
 POLICIES = {policy["id"]: policy for policy in SEED["policies"]}
 
+SEATS_AT_START = copy.deepcopy(SEED["flights"])
+
 HOLDS = {}      # hold id -> the held seat
 PAYMENTS = {}   # payment id -> the (fake) charge
 OUTBOX = []     # every email we "sent"
+
+
+def reset():
+    """ep14: a clean world before every attack run: all seats back, no holds, payments or emails."""
+    for flight, original in zip(SEED["flights"], SEATS_AT_START):
+        for fare_class, fare in flight["fares"].items():
+            fare["seats"] = original["fares"][fare_class]["seats"]
+    HOLDS.clear()
+    PAYMENTS.clear()
+    OUTBOX.clear()
 
 
 def now():

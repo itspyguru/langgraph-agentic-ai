@@ -31,3 +31,5 @@ pypdf==7.4.2
 fpdf2==2.9.0
 # ep12: ColBERT late interaction (PyLate pins sentence-transformers 5.3.0 and, through fast-plaid, torch 2.11.0)
 pylate==1.6.0
+# ep14: draws the approval letter with the hidden instruction (fpdf2 already pulls it in; now we use it directly)
+pillow==13.0.0

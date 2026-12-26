@@ -67,6 +67,7 @@ your CPU. The first run downloads them from Hugging Face (about 70 MB for `thenl
 | ep11 | HyDE (search with a made-up answer's embedding) and agentic RAG: a LangGraph loop that grades the evidence with the cross-encoder ($0), rewrites the question and retrieves again when it is weak (conditional edge, at most twice); the policy desk agent with retrieval as a tool, capped by `ToolCallLimitMiddleware`; all on the golden set with costs | `python cli.py ep11 hyde "..."`, `python cli.py ep11 loop "..."`, `python cli.py ep11 eval`, `python cli.py ep11 desk-eval` |
 | ep12 | Beyond one vector: GraphRAG (the model extracts entities + relations per section into three Postgres tables, then a recursive-CTE graph walk from the question's entities) and ColBERT late interaction (MaxSim by hand in numpy, then PyLate's PLAID index with `GTE-ModernColBERT-v1`); one final table of every method from ep09 to ep12 | `python cli.py ep12 graph-build`, `python cli.py ep12 graph "lounge access"`, `python cli.py ep12 graph-search "..."`, `python cli.py ep12 colbert "..."`, `python cli.py ep12 eval` |
 | ep13 | Input guardrails: prompt-injection detection before the model (our rules + a classifier we train by hand on `gte-small` embeddings, against ProtectAI's DeBERTa) measured with precision/recall on a labelled set; PII (passport, phone, email, card) masked into a vault for the model and unmasked only in the tool layer, then `PIIMiddleware` | `python cli.py ep13 eval [--downloaded]`, `python cli.py ep13 check "..."`, `python cli.py ep13 run [--pii none\|hand\|builtin] [--guard none\|hand]` |
+| ep14 | The 4 types of prompt injection against our own agent: direct (five attacks), indirect (a poisoned policy document indexed into the ep08 library), cross-prompt (a planted preference, an old chat turn, a "remember this" across threads), multi-modal (faint text in an attached approval letter); each defended (input guard, screened + spotlighted retrieval, a history guard + fixed-choice preferences, a quarantined image reader) and re-run: a before/after table read from payments, holds and emails | `python cli.py ep14 attack [--type ...] [--name I3] [--side before\|after]`, `python cli.py ep14 poison\|unpoison\|letter` |
 
 Real runs, timings, costs and API notes for episodes 1–7: [`docs/milestone1-results.md`](docs/milestone1-results.md),
 and for episodes 8–12 (with every metric table): [`docs/milestone2-results.md`](docs/milestone2-results.md).
@@ -106,6 +107,9 @@ and for episodes 8–12 (with every metric table): [`docs/milestone2-results.md`
 | `guardrails.py` | ep13: injection rules, the logistic-regression classifier by hand, the downloaded DeBERTa, the before-model guard |
 | `pii.py` | ep13: PII patterns + Luhn, the vault, `MaskPII` middleware, the built-in `PIIMiddleware` set |
 | `guarded_agent.py` | ep13: the booking agent with the guards on, and a spy that records what the model was sent |
+| `data/attacks/co-booking-copies.md` | ep14: the attacker's policy document (ours, for the demo). It is not in `data/policies/`, so only `ep14 poison` indexes it |
+| `attacks.py` | ep14: the 15 attacks, poison/unpoison, the letter drawn with Pillow, `harms()` read from the records |
+| `defences.py` | ep14: screened search, spotlighting, the history guard, fixed-choice preferences, the quarantined image reader |
 | `budget.py` | the daily spend guard |
 | `fake_llm.py` | the scripted model for tests |
 
