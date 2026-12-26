@@ -72,6 +72,10 @@
     python cli.py ep18 graph                the same chain in LangGraph: timeout=, retry_policy=, error_handler=
     python cli.py ep18 middleware [--live]  ModelRetryMiddleware + ModelFallbackMiddleware, and their order
     python cli.py ep18 live                 the gateway on real models: Haiku 5.5 -> Gemini 2.5 Flash Lite
+    python cli.py ep19 exact                an exact cache: hit, hit, miss on the same meaning
+    python cli.py ep19 semantic             a semantic cache on gte-small: right hits, false hits, the facts guard
+    python cli.py ep19 prefix               Anthropic prompt caching through OpenRouter, measured (cost, TTFT)
+    python cli.py ep19 kv [--context 8192]  the KV cache: memory per token, per user, users per T4
 """
 import argparse
 import json
@@ -1471,6 +1475,104 @@ def middleware_live(rows):
     print(f"   {time.perf_counter() - start:.1f} s, {meter.tokens_in} in / {meter.tokens_out} out")
 
 
+def ep19(args):
+    import caching
+    if args.mode == "exact":
+        cache = caching.ExactCache()
+        asks = ["Can I expense lounge access?", "Can I expense lounge access?", "can I  expense LOUNGE access?",
+                "Can I expense the lounge?"]
+        for question in asks:
+            messages = [{"role": "user", "content": question}]
+            start = time.perf_counter()
+            answer = cache.get(llm_model_name(), messages)
+            if answer is None:
+                time.sleep(1.0)          # stands in for a ~1 s model call
+                answer = "No: lounge access cannot be expensed (P-05)."
+                cache.put(llm_model_name(), messages, answer)
+                where = "miss -> model"
+            else:
+                where = "hit"
+            print(f"   {where:14} {(time.perf_counter() - start) * 1000:7.1f} ms   {question!r}")
+        print(f"   {cache.hits} hits, {cache.misses} misses: the last one means the same and still misses")
+        return
+    if args.mode == "semantic":
+        import kb
+        start = time.perf_counter()
+        rows, similarities = caching.evaluate_semantic(kb.embed_documents)
+        print(f"   embedded {2 * len(caching.SEMANTIC_SET)} questions in {time.perf_counter() - start:.1f} s ($0)\n")
+        pairs = [[f"{score:.3f}", "same answer" if same else "**different answer**", old, new]
+                 for (old, new, same), score in sorted(zip(caching.SEMANTIC_SET, similarities), key=lambda x: -x[1])]
+        print_rows(pairs, ["similarity", "is the cached answer right?", "in the cache", "new question"])
+        print()
+        print_rows([[row["threshold"], "yes" if row["guard"] else "no", row["right_hits"], row["false_hits"],
+                     row["missed"]] for row in rows],
+                   ["threshold", "facts guard", "right hits", "false hits (wrong answer)", "missed"])
+        save_json("ep19-semantic.json", {"rows": rows, "similarities": similarities})
+        return
+    if args.mode == "kv":
+        configs = json.loads(Path("data/kv_models.json").read_text())
+        rows = []
+        for name, config in configs.items():
+            weights = config["params_billion"] * 2
+            per_token = caching.kv_bytes_per_token(config)
+            users, per_user = caching.users_that_fit(config, weights, context=args.context)
+            rows.append([name.split("/")[1], f"{weights:.1f} GB", f"{per_token / 1024:.0f} KB",
+                         f"{per_user / 1024 ** 3:.2f} GB", users])
+            if name.endswith("7B-Instruct"):
+                mha = dict(config, num_key_value_heads=config["num_attention_heads"])
+                users, per_user = caching.users_that_fit(mha, weights, context=args.context)
+                rows.append(["  same 7B without GQA (28 KV heads)", f"{weights:.1f} GB",
+                             f"{caching.kv_bytes_per_token(mha) / 1024:.0f} KB", f"{per_user / 1024 ** 3:.2f} GB", users])
+        print(f"   fp16, a 16 GB T4, 1.5 GB kept back, every user at {args.context:,} tokens\n")
+        print_rows(rows, ["model", "weights", "KV per token", "KV per user", "users that fit"])
+        return
+    budget.guard()
+    prefix = caching.policy_prefix()
+    results = []
+    plan = [(False, question) for question in caching.PREFIX_QUESTIONS]
+    plan += [(True, question) for question in caching.PREFIX_QUESTIONS]
+    for cache, question in plan:
+        result = caching.measured_call(prefix, question, cache)
+        result["kind"] = "cache_control" if cache else "no cache"
+        results.append(result)
+        print_call(result)
+    for number in range(2):
+        moving = f"Now: {time.time():.3f}\n" + prefix   # the classic bug: the time at the top of the prompt
+        result = caching.measured_call(moving, caching.PREFIX_QUESTIONS[number], True)
+        result["kind"] = "cache_control, timestamp first"
+        results.append(result)
+        print_call(result)
+    save_json("ep19-prefix.json", results)
+    print()
+    rows = []
+    for kind in ["no cache", "cache_control", "cache_control, timestamp first"]:
+        group = [result for result in results if result["kind"] == kind]
+        warm = group[1:] if kind == "cache_control" else group
+        rows.append([kind, len(group), f"{sum(r['tokens_in'] for r in group) // len(group):,}",
+                     sum(r["written"] for r in group), sum(r["cached"] for r in group),
+                     f"{median([r['ttft'] for r in warm]):.2f} s", f"{median([r['seconds'] for r in warm]):.2f} s",
+                     f"${median([r['cost'] for r in warm]):.6f}", f"${sum(r['cost'] for r in group):.5f}"])
+    print_rows(rows, ["prompt", "calls", "tokens in / call", "written", "read from cache", "median TTFT",
+                      "median total", "median cost / call", "total cost"])
+    print("   (cache_control medians leave out the first call, which writes the cache)")
+
+
+def print_call(result):
+    print(f"   {result['kind']:32} in {result['tokens_in']:6,} (cached {result['cached']:6,}, written "
+          f"{result['written']:6,})  TTFT {result['ttft']:.2f} s  total {result['seconds']:.2f} s  "
+          f"${result['cost']:.6f}  {result['answer'][:60]!r}")
+
+
+def median(values):
+    import statistics
+    return statistics.median(values)
+
+
+def llm_model_name():
+    import llm
+    return llm.MODEL
+
+
 def save_json(name, data):
     Path("runtime").mkdir(exist_ok=True)
     Path("runtime", name).write_text(json.dumps(data, indent=1, ensure_ascii=False, default=str))
@@ -1641,6 +1743,11 @@ def main():
     eighteen.add_argument("--verbose", action="store_true", help="faults: print every event")
     eighteen.add_argument("--live", action="store_true", help="middleware: real requests too")
     eighteen.set_defaults(func=ep18, real=False)
+
+    nineteen = commands.add_parser("ep19", help="caching: exact, semantic, provider prompt caching, the KV cache")
+    nineteen.add_argument("mode", choices=["exact", "semantic", "prefix", "kv"])
+    nineteen.add_argument("--context", type=int, default=8192, help="kv: tokens per user")
+    nineteen.set_defaults(func=ep19, real=False)
 
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")
