@@ -21,8 +21,11 @@ Question: {question}"""
 
 
 def retrieve(conn, question, k=10):
-    """The search the policy desk uses. ep08: vector search over the child chunks. ep09: hybrid + filters."""
-    return hybrid.retrieve(conn, question, k)
+    """The search the policy desk uses. ep08: vector search over the child chunks. ep09: hybrid + filters.
+    ep11: hybrid + filters, then the top 20 re-ranked by the cross-encoder (its score grades the evidence)."""
+    import rerank
+    found = hybrid.hybrid_search(conn, question, 20, hybrid.filters_for(question))
+    return kb.top_sections(rerank.rerank(question, found), k)
 
 
 def format_sources(documents):

@@ -64,6 +64,7 @@ your CPU. The first run downloads them from Hugging Face (about 70 MB for `thenl
 | ep08 | RAG over 39 travel policies (34 markdown, 5 PDF): parsing (headings from font sizes, tables rebuilt as sentences), parent-child chunks, contextual retrieval, `gte-small` embeddings in Postgres + pgvector with an HNSW index, re-index of changed files only, answers with checked citations; ep07's policy desk now searches the library | `python cli.py ep08 index`, `python cli.py ep08 search "..."`, `python cli.py ep08 ask "..."`, `python cli.py ep08 desk "..."`, `python cli.py ep08 explain` |
 | ep09 | Hybrid search inside Postgres: BM25 written by hand in SQL over `tsvector` (Postgres's `ts_rank` has no IDF), vectors, RRF, metadata filters (airline, valid on today's date, `hnsw.iterative_scan`), and a hand-made 40-question golden set scored with recall@5, MRR and nDCG@10 written by hand | `python cli.py ep09 eval`, `python cli.py ep09 search "..." --method bm25\|fts-all\|fts-any\|vector\|hybrid [--no-filters]`, `python cli.py ep09 hnsw-filter`, `python scripts/compare_embedders.py` |
 | ep10 | The retrieval gap: bi-encoder (or hybrid) top-N → cross-encoder re-rank, first by hand with `transformers`, then `CrossEncoder`; three re-rankers and three candidate counts on the same golden set, with p50/p95 latency | `python cli.py ep10 search "..."`, `python cli.py ep10 eval` |
+| ep11 | HyDE (search with a made-up answer's embedding) and agentic RAG: a LangGraph loop that grades the evidence with the cross-encoder ($0), rewrites the question and retrieves again when it is weak (conditional edge, at most twice); the policy desk agent with retrieval as a tool, capped by `ToolCallLimitMiddleware`; all on the golden set with costs | `python cli.py ep11 hyde "..."`, `python cli.py ep11 loop "..."`, `python cli.py ep11 eval`, `python cli.py ep11 desk-eval` |
 
 Real runs, timings, costs and API notes for episodes 1–7: [`docs/milestone1-results.md`](docs/milestone1-results.md).
 
@@ -95,6 +96,7 @@ Real runs, timings, costs and API notes for episodes 1–7: [`docs/milestone1-re
 | `data/golden.json` | ep09: 40 questions with the sections that answer them (graded 2 / 1), by kind: keyword, paraphrase, vague, airline, stale, multi |
 | `evals.py` | ep09: recall@k, MRR, nDCG@k by hand, `evaluate()` and the tables |
 | `rerank.py` | ep10: the cross-encoder by hand and with sentence-transformers, `search_and_rerank()` with stage times |
+| `agentic_rag.py` | ep11: HyDE searches, and the retrieve → grade → rewrite graph |
 | `budget.py` | the daily spend guard |
 | `fake_llm.py` | the scripted model for tests |
 

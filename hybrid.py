@@ -45,9 +45,12 @@ def where_clause(filters):
     return " AND ".join(clauses), params
 
 
-def vector_search(conn, query, k=50, filters=None, column="embedding"):
+def vector_search(conn, query, k=50, filters=None, column="embedding", vector=None):
+    """vector: search with this embedding instead of the question's (ep11's HyDE passes a made-up answer's)."""
+    if vector is None:
+        vector = kb.embed_query(query)
     where, params = where_clause(filters)
-    params.update({"query": kb.embed_query(query), "k": k})
+    params.update({"query": vector, "k": k})
     rows = conn.execute(
         f"""SELECT c.id, c.doc_id, d.title, c.section_id, c.heading, c.text,
                    1 - (c.{column} <=> %(query)s) AS score

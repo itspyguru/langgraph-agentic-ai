@@ -34,6 +34,10 @@
     python cli.py ep09 hnsw-filter          why an HNSW search with a filter can return fewer rows than asked for
     python cli.py ep10 search "lounge?"     hybrid top 50 -> cross-encoder: before and after, with times
     python cli.py ep10 eval                 the ep09 table plus re-rankers, with a latency column
+    python cli.py ep11 hyde "my bag never came"     the made-up answer HyDE searches with, before and after
+    python cli.py ep11 loop "my bag never came"     the graph: retrieve -> weak? -> rewrite -> retrieve, then answer
+    python cli.py ep11 eval                 HyDE and the loop on the golden set, with what they cost
+    python cli.py ep11 desk-eval            the policy desk agent with retrieval as a tool, on the golden set
 """
 import argparse
 import time
@@ -476,6 +480,115 @@ def ep10(args):
     print(f"   search {times['search_ms']:.0f} ms + re-rank {len(reranked)} chunks {times['rerank_ms']:.0f} ms")
 
 
+def ep11(args):
+    import agentic_rag
+    import hybrid
+    import kb
+    import llm_cache
+    import rag
+    import rerank
+    conn = kb.connect()
+    kb.embedder()
+    rerank.cross_encoder().predict([("warm up", "word " * 80)] * 32)
+    spend = llm_cache.Spend()
+    if args.mode == "hyde":
+        passage = agentic_rag.hyde_passage(args.text, spend)
+        print(f"   made-up answer: {passage}\n")
+        plain = kb.top_sections(hybrid.vector_search(conn, args.text), args.k)
+        hyde = kb.top_sections(agentic_rag.hyde_vector_search(conn, args.text, spend=spend), args.k)
+        print(f"   {'vector, the question':<50}  vector, the made-up answer")
+        for one, two in zip(plain, hyde):
+            print(f"   {one['section_id']:<50}  {two['section_id']}")
+        print(f"   {spend}")
+        return
+    if args.mode == "loop":
+        graph = agentic_rag.build(conn, spend)
+        start = time.perf_counter()
+        state = agentic_rag.run(graph, args.text)
+        for step in state["steps"]:
+            print(f"   {step}")
+        sections = kb.top_sections(state["chunks"], 10)
+        result = rag.answer(conn, args.text, search=lambda conn, question: sections)
+        seconds = time.perf_counter() - start
+        print(f"\n{result['answer']}\n")
+        print(f"   cited: {result['cited']}, made up: {result['made_up_citations']}")
+        print(f"   search: {spend}. answer: ${result['stats']['cost']:.5f}. {seconds:.1f} s")
+        return
+    if args.mode == "desk-eval":
+        desk_eval(args)
+        return
+    graph = agentic_rag.build(conn, spend)
+    loops = {}
+
+    def loop(question):
+        state = agentic_rag.run(graph, question["question"])
+        loops[question["id"]] = state["rewrites"]
+        return state["chunks"]
+
+    def first_stage(search):
+        return lambda conn, question, k: search(conn, question, k, hybrid.filters_for(question), spend)
+
+    methods = {
+        "vector (ep09)": lambda q: hybrid.vector_search(conn, q["question"]),
+        "HyDE vector": lambda q: agentic_rag.hyde_vector_search(conn, q["question"], spend=spend),
+        "hybrid + filters (ep09)": lambda q: hybrid.hybrid_search(conn, q["question"],
+                                                                  filters=hybrid.filters_for(q["question"])),
+        "HyDE hybrid + filters": lambda q: agentic_rag.hyde_hybrid_search(
+            conn, q["question"], filters=hybrid.filters_for(q["question"]), spend=spend),
+        "hybrid + filters top 20 -> CE (ep10)": lambda q: rerank.search_and_rerank(
+            conn, q["question"], lambda conn, question, k: hybrid.hybrid_search(
+                conn, question, k, hybrid.filters_for(question)), 20)[0],
+        "HyDE hybrid + filters top 20 -> CE": lambda q: rerank.search_and_rerank(
+            conn, q["question"], first_stage(agentic_rag.hyde_hybrid_search), 20)[0],
+        "loop: CE grade, rewrite when weak": loop,
+    }
+    results = run_eval(methods, save="runtime/eval-ep11.json")
+    rewritten = {qid: rewrites for qid, rewrites in loops.items() if rewrites}
+    print(f"\n   the loop rewrote {len(rewritten)} of {len(loops)} questions:")
+    for qid, rewrites in rewritten.items():
+        print(f"      {qid}: {rewrites}")
+    print(f"   all model calls in this eval: {spend}")
+    return results
+
+
+def desk_eval(args):
+    """The policy desk agent answers every golden question. Its retrieved sections = every search result, in the
+    order it saw them. Real model calls: about $0.001 a question."""
+    import json
+
+    import evals
+    import multi_agent
+    golden = evals.load_golden()["questions"]
+    if args.limit:
+        golden = golden[:args.limit]
+    meter = llm_meter()
+    agent = multi_agent.make_policy_agent()
+    rows = []
+    searches = []
+
+    def search(question):
+        state = agent.invoke({"messages": [("user", question["question"])]},
+                             config={"callbacks": [meter], "recursion_limit": 100})
+        ranked = []
+        count = 0
+        for message in state["messages"]:
+            if message.type == "tool" and message.name == "search_policies":
+                count += 1
+                for section in json.loads(message.content)["sections"]:
+                    if section["section_id"] not in ranked:
+                        ranked.append(section["section_id"])
+        searches.append(count)
+        rows.append({"id": question["id"], "answer": state["messages"][-1].content})
+        return ranked
+
+    result = evals.evaluate(search, golden, "policy desk agent (search as a tool)")
+    evals.print_table([result])
+    print(f"   searches per question: {searches}")
+    print(f"   {meter.calls} model calls, {meter.tokens_in} in / {meter.tokens_out} out, ${meter.cost:.5f}")
+    Path("runtime").mkdir(exist_ok=True)
+    Path("runtime/eval-ep11-desk.json").write_text(json.dumps({"result": result, "answers": rows}, indent=1))
+
+
 def hnsw_filter_demo(conn, args):
     """pgvector's HNSW index finds hnsw.ef_search nearest chunks first and filters them after. A tight filter
     can leave fewer than LIMIT rows. pgvector 0.8+ can keep scanning: SET hnsw.iterative_scan."""
@@ -593,6 +706,13 @@ def main():
     ten.add_argument("text", nargs="?", default="My flight got cancelled at midnight and I'm stuck at the airport.")
     ten.add_argument("--k", type=int, default=5)
     ten.set_defaults(func=ep10, real=False)
+
+    eleven = commands.add_parser("ep11", help="HyDE + agentic RAG: rewrite and retrieve again when evidence is weak")
+    eleven.add_argument("mode", choices=["hyde", "loop", "eval", "desk-eval"])
+    eleven.add_argument("text", nargs="?", default="My suitcase never came out on the belt.")
+    eleven.add_argument("--k", type=int, default=5)
+    eleven.add_argument("--limit", type=int, help="desk-eval: only the first N questions")
+    eleven.set_defaults(func=ep11, real=True)
 
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")

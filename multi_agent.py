@@ -7,6 +7,7 @@
    Command(goto=..., graph=Command.PARENT). The booking desk answers the traveller directly.
 3. A2A (a2a_policy.py): the policy specialist runs as its own service, and we call it over the A2A protocol."""
 from langchain.agents import create_agent
+from langchain.agents.middleware import ToolCallLimitMiddleware
 from langchain.tools import ToolRuntime, tool
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.types import Command
@@ -30,8 +31,12 @@ def make_booking_agent(model=None):
     )
 
 
+MAX_POLICY_SEARCHES = 3
+
+
 def make_policy_agent(model=None, search_tool=None):
-    """ep08: the policy desk searches the whole policy library (rag.py) instead of reading five fixed rules."""
+    """ep08: the policy desk searches the whole policy library (rag.py) instead of reading five fixed rules.
+    ep11: retrieval is a tool, so the agent decides when to search again, at most three times per question."""
     if search_tool is None:
         import rag
         search_tool = rag.search_policies_tool()
@@ -41,7 +46,9 @@ def make_policy_agent(model=None, search_tool=None):
         system_prompt="You answer questions about company travel policy, airline rules and visas. Search the "
                       "policy library first, answer only from what it returns, cite section ids in square "
                       "brackets like [co-travel-policy#p-05-meals-seats-and-lounges], and answer in at most "
-                      "three sentences.",
+                      "three sentences. If the results do not answer the question, search again with other "
+                      "words.",
+        middleware=[ToolCallLimitMiddleware(tool_name="search_policies", run_limit=MAX_POLICY_SEARCHES)],
         name="policy_agent",
     )
 
