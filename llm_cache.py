@@ -37,8 +37,9 @@ def save(kind, cache):
     path.write_text(json.dumps(cache, indent=1, ensure_ascii=False, sort_keys=True) + "\n")
 
 
-def ask(kind, prompt, spend=None, chat=None):
-    """One user message in, the model's text out. chat is llm.chat unless a test passes a fake."""
+def ask(kind, prompt, spend=None, chat=None, reasoning=True):
+    """One user message in, the model's text out. chat is llm.chat unless a test passes a fake.
+    A reply cut off at max_tokens is never saved: it would come back, still broken, on every re-run (ep12)."""
     cache = load(kind)
     key = hashlib.sha256((llm.MODEL + "\n" + prompt).encode()).hexdigest()[:20]
     if key in cache:
@@ -47,11 +48,16 @@ def ask(kind, prompt, spend=None, chat=None):
         return cache[key]
     if chat is None:
         chat = llm.chat
-    message, stats = chat([{"role": "user", "content": prompt}])
-    text = message.content.strip()
-    cache[key] = text
-    save(kind, cache)    # after every call, so a crash halfway keeps what we paid for
+    if reasoning:
+        message, stats = chat([{"role": "user", "content": prompt}])
+    else:
+        message, stats = chat([{"role": "user", "content": prompt}], reasoning=False)
     if spend is not None:
         spend.calls += 1
         spend.cost += stats["cost"]
+    if stats.get("finish_reason") == "length":
+        raise RuntimeError(f"the model's {kind} answer was cut off at max_tokens: not cached")
+    text = message.content.strip()
+    cache[key] = text
+    save(kind, cache)    # after every call, so a crash halfway keeps what we paid for
     return text

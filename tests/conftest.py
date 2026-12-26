@@ -35,7 +35,7 @@ def fake_vectors(texts):
 
 
 def fake_chat(replies):
-    def chat(messages, tools=None):
+    def chat(messages, tools=None, reasoning=True):
         replies.append(messages[0]["content"])
         message = types.SimpleNamespace(content=f"context {len(replies)}")
         return message, {"cost": 0.0001}

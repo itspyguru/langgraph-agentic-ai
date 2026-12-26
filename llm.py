@@ -20,14 +20,20 @@ API_KEY = os.getenv("OPENROUTER_API_KEY") or "no-key-set"   # so imports and tes
 client = OpenAI(base_url=BASE_URL, api_key=API_KEY)
 
 
-def chat(messages, tools=None):
-    """Send the conversation, get back the model's message plus what the call cost us."""
+def chat(messages, tools=None, reasoning=True):
+    """Send the conversation, get back the model's message plus what the call cost us.
+    reasoning=False (ep12): Haiku 5.5 thinks before it answers, and those hidden tokens count against
+    max_tokens and are billed. For a plain extraction job, turn the thinking off."""
     start = time.perf_counter()
+    extra = None
+    if not reasoning:
+        extra = {"reasoning": {"enabled": False}}   # OpenRouter's switch for the model's thinking
     response = client.chat.completions.create(
         model=MODEL,
         messages=messages,
         tools=tools or omit,   # omit = don't send the field at all
         max_tokens=1500,
+        extra_body=extra,
     )
     usage = response.usage
     stats = {
@@ -35,6 +41,7 @@ def chat(messages, tools=None):
         "tokens_in": usage.prompt_tokens,
         "tokens_out": usage.completion_tokens,
         "cost": usage.prompt_tokens * PRICE_IN + usage.completion_tokens * PRICE_OUT,
+        "finish_reason": response.choices[0].finish_reason,   # "length" = cut off at max_tokens
     }
     return response.choices[0].message, stats
 

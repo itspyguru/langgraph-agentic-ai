@@ -38,6 +38,11 @@
     python cli.py ep11 loop "my bag never came"     the graph: retrieve -> weak? -> rewrite -> retrieve, then answer
     python cli.py ep11 eval                 HyDE and the loop on the golden set, with what they cost
     python cli.py ep11 desk-eval            the policy desk agent with retrieval as a tool, on the golden set
+    python cli.py ep12 graph-build          the model extracts entities + relations from every section (cached)
+    python cli.py ep12 graph "lounge access"        what the graph knows about one entity
+    python cli.py ep12 graph-search "lounge?"       seeds -> walk -> sections
+    python cli.py ep12 colbert "lounge?"    ColBERT by hand (MaxSim in numpy) and with PyLate's PLAID index
+    python cli.py ep12 eval                 the final table: every method from ep09 to ep12 on the golden set
 """
 import argparse
 import time
@@ -589,6 +594,114 @@ def desk_eval(args):
     Path("runtime/eval-ep11-desk.json").write_text(json.dumps({"result": result, "answers": rows}, indent=1))
 
 
+def as_sections(chunks):
+    """Chunks -> sections, with the section id as the id, so section lists can be fused with RRF."""
+    import kb
+    sections = []
+    for section in kb.top_sections(chunks, 50):
+        sections.append({**section, "id": section["section_id"]})
+    return sections
+
+
+def ep12(args):
+    import colbert
+    import graphrag
+    import kb
+    conn = kb.connect()
+    if args.mode == "graph-build":
+        import llm_cache
+        spend = llm_cache.Spend()
+        start = time.perf_counter()
+        counts = graphrag.build(conn, spend)
+        print(f"   {counts}, {time.perf_counter() - start:.1f} s")
+        print(f"   extraction: {spend}")
+        print("   the entities in the most sections:")
+        for row in graphrag.entity_count_by_degree(conn):
+            print(f"      {row['sections']:3}  {row['name']}")
+        return
+    if args.mode == "graph":
+        for row in graphrag.neighbours(conn, args.text):
+            print(f"   {row['source']} -{row['relation']}-> {row['target']}   [{row['section_id']}]")
+        return
+    if args.mode == "graph-search":
+        print(f"   seeds: {list(graphrag.seed_entities(conn, args.text).values())}")
+        for section in graphrag.graph_search(conn, args.text, args.k, args.hops):
+            print(f"   {section['score']:.3f}  {section['section_id']}")
+        return
+    if args.mode == "colbert":
+        chunks = colbert.load_chunks(conn)
+        start = time.perf_counter()
+        embeddings = colbert.encode_chunks(chunks)
+        print(f"   {len(chunks)} chunks encoded in {time.perf_counter() - start:.1f} s,"
+              f" {sum(len(tokens) for tokens in embeddings)} token vectors of {embeddings[0].shape[1]} numbers")
+        index = colbert.build_index(chunks, embeddings)
+        by_id = {chunk["id"]: chunk for chunk in chunks}
+        start = time.perf_counter()
+        by_hand = kb.top_sections(colbert.search_by_hand(args.text, chunks, embeddings), args.k)
+        middle = time.perf_counter()
+        plaid = kb.top_sections(colbert.search_index(index, args.text, by_id), args.k)
+        end = time.perf_counter()
+        print(f"   {'MaxSim by hand':<52}  PyLate PLAID index")
+        for one, two in zip(by_hand, plaid):
+            print(f"   {one['score']:6.2f} {one['section_id']:<45}  {two['score']:6.2f} {two['section_id']}")
+        print(f"   by hand {(middle - start) * 1000:.0f} ms, PLAID {(end - middle) * 1000:.0f} ms")
+        return
+    final_table(conn)
+
+
+def final_table(conn):
+    """Every method of ep09-ep12, one golden set. LLM answers (HyDE, rewrites) come from the cache."""
+    import agentic_rag
+    import colbert
+    import graphrag
+    import hybrid
+    import llm_cache
+    import rerank
+    rerank.cross_encoder().predict([("warm up", "word " * 80)] * 32)
+    chunks = colbert.load_chunks(conn)
+    embeddings = colbert.encode_chunks(chunks)
+    index = colbert.build_index(chunks, embeddings)
+    by_id = {chunk["id"]: chunk for chunk in chunks}
+    spend = llm_cache.Spend()
+    loop_graph = agentic_rag.build(conn, spend)
+
+    def filters(question):
+        return hybrid.filters_for(question["question"])
+
+    def hybrid_filtered(question):
+        return hybrid.hybrid_search(conn, question["question"], filters=filters(question))
+
+    def colbert_filtered(question):
+        return colbert.keep(colbert.search_index(index, question["question"], by_id, 100), conn, filters(question))
+
+    def graph_filtered(question, hops=1):
+        found = graphrag.graph_search(conn, question["question"], 100, hops)
+        return colbert.keep(found, conn, filters(question))
+
+    methods = {
+        "vector": lambda q: hybrid.vector_search(conn, q["question"]),
+        "BM25": lambda q: hybrid.bm25_search(conn, q["question"]),
+        "hybrid + filters": hybrid_filtered,
+        "hybrid + filters top 20 -> CE": lambda q: rerank.search_and_rerank(
+            conn, q["question"], lambda conn, question, k: hybrid.hybrid_search(
+                conn, question, k, hybrid.filters_for(question)), 20)[0],
+        "HyDE hybrid + filters": lambda q: agentic_rag.hyde_hybrid_search(conn, q["question"],
+                                                                          filters=filters(q), spend=spend),
+        "loop (ep11)": lambda q: agentic_rag.run(loop_graph, q["question"])["chunks"],
+        "ColBERT, MaxSim by hand": lambda q: colbert.search_by_hand(q["question"], chunks, embeddings),
+        "ColBERT, PyLate PLAID": lambda q: colbert.search_index(index, q["question"], by_id),
+        "ColBERT + filters": colbert_filtered,
+        "graph walk, 1 hop": lambda q: graphrag.graph_search(conn, q["question"], 50, 1),
+        "graph walk, 2 hops": lambda q: graphrag.graph_search(conn, q["question"], 50, 2),
+        "graph + filters": graph_filtered,
+        "graph + hybrid + filters (RRF)": lambda q: hybrid.rrf(as_sections(hybrid_filtered(q)), graph_filtered(q)),
+        "ColBERT + hybrid + filters (RRF)": lambda q: hybrid.rrf(as_sections(hybrid_filtered(q)),
+                                                                 as_sections(colbert_filtered(q))),
+    }
+    run_eval(methods, save="runtime/eval-ep12.json")
+    print(f"\n   model calls: {spend}")
+
+
 def hnsw_filter_demo(conn, args):
     """pgvector's HNSW index finds hnsw.ef_search nearest chunks first and filters them after. A tight filter
     can leave fewer than LIMIT rows. pgvector 0.8+ can keep scanning: SET hnsw.iterative_scan."""
@@ -714,6 +827,13 @@ def main():
     eleven.add_argument("--limit", type=int, help="desk-eval: only the first N questions")
     eleven.set_defaults(func=ep11, real=True)
 
+    twelve = commands.add_parser("ep12", help="beyond one vector: GraphRAG and ColBERT, and the final table")
+    twelve.add_argument("mode", choices=["graph-build", "graph", "graph-search", "colbert", "eval"])
+    twelve.add_argument("text", nargs="?", default="Which airlines give their top-tier members lounge access?")
+    twelve.add_argument("--k", type=int, default=5)
+    twelve.add_argument("--hops", type=int, default=1)
+    twelve.set_defaults(func=ep12, real=True)
+
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")
     picture.set_defaults(func=draw, real=False)
@@ -721,6 +841,8 @@ def main():
     args = parser.parse_args()
     if args.command == "ep08" and args.mode in ("search", "explain"):
         args.real = False   # no model call: embeddings run on our CPU
+    if args.command == "ep12" and args.mode in ("graph", "graph-search", "colbert"):
+        args.real = False
     if args.real:
         spent = budget.guard()   # stop before any model call if today's spend is too high
         print(f"OpenRouter spend today: ${spent:.4f}")

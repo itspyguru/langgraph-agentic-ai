@@ -29,3 +29,5 @@ numpy==2.5.5
 pgvector==0.5.1
 pypdf==7.4.2
 fpdf2==2.9.0
+# ep12: ColBERT late interaction (PyLate pins sentence-transformers 5.3.0 and, through fast-plaid, torch 2.11.0)
+pylate==1.6.0
