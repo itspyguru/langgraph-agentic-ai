@@ -35,7 +35,8 @@ class TripState(TypedDict, total=False):
 PARSE_PROMPT = f"""Today is {tools.now():%d %B %Y}. Airports: DEL Delhi, BOM Mumbai, BLR Bengaluru, HYD Hyderabad,
 CCU Kolkata, MAA Chennai, GOI Goa, PNQ Pune. Pull the trip out of this message."""
 
-parser = llm.make_model().with_structured_output(TripRequest)
+# function_calling, not the default json_schema: when ep05 streams, json_schema replies come back without token usage
+parser = llm.make_model().with_structured_output(TripRequest, method="function_calling")
 
 
 def parse(state: TripState):

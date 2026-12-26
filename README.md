@@ -51,6 +51,7 @@ docker compose down               # stop it (add -v to delete the data too)
 | ep02 | LangGraph core: state, nodes, edges, conditional routing, the graph you can see | `python cli.py ep02 T-02 T-06 T-07`, `python cli.py draw --png` |
 | ep03 | Tools + the ReAct loop with `create_agent`: stop conditions (by hand, then `ModelCallLimitMiddleware` / `ToolCallLimitMiddleware`), output validation with Pydantic and retry/repair (by hand, then `ToolStrategy`) | `python cli.py ep03 T-08 --limits none\|hand\|middleware`, `python cli.py ep03 T-02 --output hand\|tool` |
 | ep04 | Memory + context engineering: checkpointer + threads (`PostgresSaver`), long-term store (`PostgresStore`), context compaction (by hand, then `SummarizationMiddleware`) | `docker compose up -d postgres`, `python cli.py ep04 demo`, `python cli.py ep04 long --compaction hand\|middleware` |
+| ep05 | Streaming + human in the loop: `interrupt()` + `Command(resume=)` to approve / edit / reject a booking before payment, the double-hold bug and the idempotency key that fixes it, `HumanInTheLoopMiddleware` | `python cli.py ep05 book T-05 --decision ask`, `--pause` then `python cli.py ep05 resume <thread>`, `--naive` |
 
 ## Files
 
@@ -65,6 +66,8 @@ docker compose down               # stop it (add -v to delete the data too)
 | `react_agent.py` | ep03: `create_agent`, our own limit middleware, `BookingResult` (checked against the real fares and payments), the repair loop |
 | `memory.py` | ep04: Postgres checkpointer + store, `remember_preference`, preferences in the system prompt (`dynamic_prompt`), compaction |
 | `compose.yaml` | Postgres 17 + pgvector on `127.0.0.1:5433` (384 MB limit) |
+| `ledger.py` | ep05: holds, payments and emails in Postgres, with idempotency keys |
+| `booking_flow.py` | ep05: the booking graph with `interrupt()`, edit/reject routes, streaming (`updates` + `custom` + `messages`), and the HITL-middleware agent |
 | `budget.py` | the daily spend guard |
 | `fake_llm.py` | the scripted model for tests |
 

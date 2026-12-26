@@ -41,7 +41,8 @@ def chat(messages, tools=None):
 
 def make_model():
     """The same Haiku 5.5, wrapped as a LangChain chat model."""
-    return ChatOpenAI(model=MODEL, base_url=BASE_URL, api_key=API_KEY, max_tokens=1500)
+    return ChatOpenAI(model=MODEL, base_url=BASE_URL, api_key=API_KEY, max_tokens=1500,
+                      stream_usage=True)   # streamed replies still report their tokens (ep05)
 
 
 class CostMeter(BaseCallbackHandler):

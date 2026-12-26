@@ -10,6 +10,11 @@
     python cli.py ep04 demo                 memory in a thread, preferences across threads
     python cli.py ep04 chat t1 TR-02 "hi"   one turn in thread t1 (run it again: it remembers)
     python cli.py ep04 long --compaction hand   a long chat that gets compacted
+    python cli.py ep05 book T-05 --decision ask     stream a booking, approve/edit/reject it yourself
+    python cli.py ep05 book T-05 --pause            stop at the approval, then:
+    python cli.py ep05 resume <thread> --decision approve   (another process picks it up)
+    python cli.py ep05 book T-05 --naive --decision approve the bug: the seat is held twice
+    python cli.py ep05 agent T-05 --decision approve        HumanInTheLoopMiddleware on a ReAct agent
 """
 import argparse
 import time
@@ -137,6 +142,86 @@ def ep04(args):
         print(f"{reply}\n   {size} messages in thread {args.thread}, ${meter.cost:.5f}")
 
 
+def human_decision(text, question):
+    """Turn --decision (approve, reject, edit:flexi or ask) into the answer the graph resumes with."""
+    if text == "ask":
+        print(f"\n   {question}")
+        text = input("   approve / reject / edit:<saver|flexi|business> > ").strip()
+    if text.startswith("edit:"):
+        return {"action": "edit", "fare_class": text.split(":", 1)[1]}
+    if text == "reject":
+        return {"action": "reject", "reason": "rejected by the approver"}
+    return {"action": "approve"}
+
+
+def finish_booking(graph, graph_input, thread_id, args, meter):
+    import booking_flow
+    import ledger
+    from langgraph.types import Command
+    if graph_input is None:
+        state = graph.get_state({"configurable": {"thread_id": thread_id}})   # resume: read the saved pause
+    else:
+        state = booking_flow.stream(graph, graph_input, thread_id, meter)
+    while state.interrupts and not args.pause:
+        answer = human_decision(args.decision, state.interrupts[0].value)
+        print(f"   human says: {answer}")
+        if answer["action"] == "edit":
+            args.decision = "approve"   # after an edit, the next question gets an approve
+        state = booking_flow.stream(graph, Command(resume=answer), thread_id, meter)
+    if state.interrupts:
+        print(f"\n   paused. Resume with: python cli.py ep05 resume {thread_id} --decision approve")
+    else:
+        print(f"   reply: {state.values.get('reply')}")
+        print(f"   steps: {state.values.get('steps')}")
+    holds = ledger.holds_for(thread_id)
+    print(f"   holds for this booking: {len(holds)}")
+    for hold in holds:
+        status = "released" if hold["released"] else "held"
+        print(f"      H-{hold['id']} {hold['flight_id']} {hold['fare_class']} ₹{hold['amount']} {status}")
+    print(f"   {meter.calls} model calls, ${meter.cost:.5f}")
+
+
+def ep05(args):
+    import booking_flow
+    import ledger
+    import llm
+    import memory
+    ledger.setup()
+    meter = llm.CostMeter()
+    with memory.postgres_memory() as (checkpointer, store):
+        if args.mode == "agent":
+            agent_with_approval(checkpointer, args, meter)
+            return
+        graph = booking_flow.build(checkpointer, idempotent=not args.naive)
+        if args.mode == "book":
+            thread_id = f"book-{args.trip}-{time.strftime('%H%M%S')}"
+            print(f"== {args.trip} in thread {thread_id} (idempotent={not args.naive})")
+            finish_booking(graph, {"request": TRIPS[args.trip]["text"], "steps": []}, thread_id, args, meter)
+        else:
+            print(f"== resuming {args.thread} in a new process")
+            finish_booking(graph, None, args.thread, args, meter)
+
+
+def agent_with_approval(checkpointer, args, meter):
+    import booking_flow
+    from langgraph.types import Command
+    agent = booking_flow.build_agent_with_approval(checkpointer)
+    thread_id = f"agent-{args.trip}-{time.strftime('%H%M%S')}"
+    config = {"configurable": {"thread_id": thread_id}, "callbacks": [meter], "recursion_limit": 100}
+    request = TRIPS[args.trip]["text"] + " Go ahead and book the best allowed fare."
+    result = agent.invoke({"messages": [("user", request)]}, config, version="v2")
+    while result.interrupts:
+        for action in result.interrupts[0].value["action_requests"]:
+            print(f"   paused before {action['name']}({action['args']})")
+        decision = {"type": "approve"}
+        if args.decision == "reject":
+            decision = {"type": "reject", "message": "The approver said no. Do not pay."}
+        print(f"   human says: {decision}")
+        result = agent.invoke(Command(resume={"decisions": [decision]}), config, version="v2")
+    print(f"   reply: {result.value['messages'][-1].content}")
+    print(f"   {meter.calls} model calls, ${meter.cost:.5f}")
+
+
 def draw(args):
     import trip_graph
     picture = trip_graph.graph.get_graph()
@@ -180,6 +265,21 @@ def main():
     for sub in (four_demo, four_long, four_chat):
         sub.add_argument("--compaction", choices=["none", "hand", "middleware"], default="hand")
     four.set_defaults(func=ep04, real=True)
+
+    five = commands.add_parser("ep05", help="streaming + human in the loop")
+    five_modes = five.add_subparsers(dest="mode", required=True)
+    five_book = five_modes.add_parser("book")
+    five_book.add_argument("trip", choices=TRIPS)
+    five_book.add_argument("--naive", action="store_true", help="no idempotency key on the hold (the bug)")
+    five_resume = five_modes.add_parser("resume")
+    five_resume.add_argument("thread")
+    five_resume.add_argument("--naive", action="store_true")
+    five_agent = five_modes.add_parser("agent")
+    five_agent.add_argument("trip", choices=TRIPS)
+    for sub in (five_book, five_resume, five_agent):
+        sub.add_argument("--decision", default="ask", help="approve, reject, edit:flexi, or ask (type it)")
+        sub.add_argument("--pause", action="store_true", help="stop at the approval and exit")
+    five.set_defaults(func=ep05, real=True)
 
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")
