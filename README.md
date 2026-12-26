@@ -67,7 +67,8 @@ your CPU. The first run downloads them from Hugging Face (about 70 MB for `thenl
 | ep11 | HyDE (search with a made-up answer's embedding) and agentic RAG: a LangGraph loop that grades the evidence with the cross-encoder ($0), rewrites the question and retrieves again when it is weak (conditional edge, at most twice); the policy desk agent with retrieval as a tool, capped by `ToolCallLimitMiddleware`; all on the golden set with costs | `python cli.py ep11 hyde "..."`, `python cli.py ep11 loop "..."`, `python cli.py ep11 eval`, `python cli.py ep11 desk-eval` |
 | ep12 | Beyond one vector: GraphRAG (the model extracts entities + relations per section into three Postgres tables, then a recursive-CTE graph walk from the question's entities) and ColBERT late interaction (MaxSim by hand in numpy, then PyLate's PLAID index with `GTE-ModernColBERT-v1`); one final table of every method from ep09 to ep12 | `python cli.py ep12 graph-build`, `python cli.py ep12 graph "lounge access"`, `python cli.py ep12 graph-search "..."`, `python cli.py ep12 colbert "..."`, `python cli.py ep12 eval` |
 
-Real runs, timings, costs and API notes for episodes 1–7: [`docs/milestone1-results.md`](docs/milestone1-results.md).
+Real runs, timings, costs and API notes for episodes 1–7: [`docs/milestone1-results.md`](docs/milestone1-results.md),
+and for episodes 8–12 (with every metric table): [`docs/milestone2-results.md`](docs/milestone2-results.md).
 
 ## Files
 
