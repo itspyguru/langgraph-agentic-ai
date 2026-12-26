@@ -14,6 +14,8 @@ YATRA_MODE=protected  bulkheads (booking, ask), bounded queues that shed load wi
     uvicorn app:app --port 8830"""
 import asyncio
 import os
+import signal
+import threading
 import time
 from contextlib import asynccontextmanager
 
@@ -75,21 +77,43 @@ class Desk:
                 self.inbox.task_done()
 
 
+def chain_sigterm(callbacks):
+    """Run our callbacks first, then the handler that was there (uvicorn's, which starts its shutdown).
+    Signal handlers can only be set from the main thread, and a test client runs the app in another one."""
+    if threading.current_thread() is not threading.main_thread():
+        return
+    previous = signal.getsignal(signal.SIGTERM)
+
+    def handler(signum, frame):
+        for callback in callbacks:
+            callback()
+        if callable(previous):
+            previous(signum, frame)
+    signal.signal(signal.SIGTERM, handler)
+
+
 def shed(error):
     return JSONResponse({"error": "busy", "detail": str(error)}, status_code=429,
                         headers={"Retry-After": str(error.retry_after)})
 
 
-def create_app(mode=None):
+def create_app(mode=None, on_shutdown=(), on_sigterm=()):
+    """ep22: on_shutdown runs when the server has stopped, on_sigterm runs the moment SIGTERM arrives.
+    The difference matters: uvicorn sends the lifespan shutdown only AFTER in-flight requests finish (or its
+    graceful timeout runs out), so a drain hooked there comes too late to drain anything."""
     desk = Desk(mode or os.environ.get("YATRA_MODE", "protected"))
 
     @asynccontextmanager
     async def lifespan(app):
+        if on_sigterm:
+            chain_sigterm(on_sigterm)
         if desk.mode == "protected":
             desk.workers = [asyncio.create_task(desk.ingest_worker()) for _ in range(4)]
         yield
         for worker in desk.workers:
             worker.cancel()
+        for callback in on_shutdown:
+            callback()
 
     app = FastAPI(title="YatraDesk", lifespan=lifespan)
     app.state.desk = desk

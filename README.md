@@ -75,6 +75,7 @@ your CPU. The first run downloads them from Hugging Face (about 70 MB for `thenl
 | ep19 | Caching at every level: an exact cache (recap), a semantic cache on `gte-small` where the wrong answers score higher than the paraphrases, and a facts guard (numbers, airport codes, grades, cabins); Anthropic prompt caching through OpenRouter (`cache_control` on an 18k-token policy prefix), measured cost and time, and the timestamp that breaks it; the KV cache: bytes per token, per user, users per T4 | `python cli.py ep19 exact`, `python cli.py ep19 semantic`, `python cli.py ep19 prefix`, `python cli.py ep19 kv [--context 32768]` |
 | ep20 | Serve our own small open model on a free Kaggle T4 with vLLM: first a spike (does today's vLLM run on a T4, compute capability 7.5?), then Qwen2.5-1.5B-Instruct (Apache 2.0) in fp16 behind vLLM's OpenAI-compatible server: KV-cache use per concurrent user, TTFT and tokens/s at 1–64 users, prefix caching on vs off, speculative decoding (n-gram and a Qwen2.5-0.5B draft model), and the server as model A in the ep18 gateway, killed mid-run. The client runs inside the Kaggle kernel | `python cli.py ep20 results`, `python cli.py ep20 build` then `kaggle kernels push -p kaggle/bench`, `python cli.py ep20 gateway --url http://…/v1` |
 | ep21 | AI System Design: backpressure, bulkheads and CQRS. YatraDesk as a FastAPI app on a mock model ($0), hit with an open-loop load test at 500 req/s: the naive app (one shared pool, an unlimited queue, ingestion inside the request) against the protected one (a bulkhead per path, bounded queues that shed with 429 + `Retry-After`, a timeout on the RAG search, and the write path split off into a queue and its own worker pool); p50 / p95 / error-rate tables for overload, RAG hanging and a bulk import; graceful shutdown with `RunControl.request_drain()` | `python cli.py ep21 load [--only overload\|rag-down\|bulk-ingest] [--seconds 20]`, `python cli.py ep21 drain`, `uvicorn app:app --port 8830` |
+| ep22 | Deploy LangGraph with FastAPI + Docker: our own MIT image (two stages, `python:3.12-slim`, 82 MB of content, a non-root user, a read-only file system, a healthcheck), `docker compose` with Postgres, config from the environment only (the key never enters the image), LangGraph as a library inside the app with a `PostgresSaver`, a booking paused for approval that survives `docker compose restart app`, and SIGTERM mid-booking drained at a step boundary (`RunControl`, hooked on the signal, not on uvicorn's late lifespan shutdown) and resumed | `docker compose --profile app up -d --build`, `python cli.py ep22 inspect`, `python cli.py ep22 restart`, `python cli.py ep22 sigterm` |
 
 Real runs, timings, costs and API notes for episodes 1–7: [`docs/milestone1-results.md`](docs/milestone1-results.md),
 for episodes 8–12 (with every metric table): [`docs/milestone2-results.md`](docs/milestone2-results.md),
@@ -92,7 +93,7 @@ and for episodes 13–17 (every attack, before and after): [`docs/milestone3-res
 | `trip_graph.py` | ep02: the booking as a hand-wired `StateGraph` (one model call to parse, the rest plain Python); picture in `docs/ep02-graph.png` |
 | `react_agent.py` | ep03: `create_agent`, our own limit middleware, `BookingResult` (checked against the real fares and payments), the repair loop |
 | `memory.py` | ep04: Postgres checkpointer + store, `remember_preference`, preferences in the system prompt (`dynamic_prompt`), compaction |
-| `compose.yaml` | Postgres 17 + pgvector on `127.0.0.1:5433` (384 MB limit) |
+| `compose.yaml` | Postgres 17 + pgvector on `127.0.0.1:5433` (384 MB limit); from ep22 also the `app` service (profile `app`, `127.0.0.1:8840`) |
 | `ledger.py` | ep05: holds, payments and emails in Postgres, with idempotency keys |
 | `booking_flow.py` | ep05: the booking graph with `interrupt()`, edit/reject routes, streaming (`updates` + `custom` + `messages`), and the HITL-middleware agent |
 | `mcp_server.py` | ep06: FastMCP server: `search_flights`, `flight_details`, the `yatradesk://policies` resource (stdio, or HTTP on `127.0.0.1:8811`) |
@@ -141,6 +142,8 @@ and for episodes 13–17 (every attack, before and after): [`docs/milestone3-res
 | `bulkhead.py` | ep21: `Bulkhead` (a pool + a bounded queue + a wait limit), `Overloaded`, the mock model, retriever and embedder |
 | `loadtest.py` | ep21: the open-loop load generator (a tiny HTTP client, one connection per request), the three scenarios, the table |
 | `drain.py` | ep21: SIGTERM → `RunControl.request_drain()` → `GraphDrained` → resume |
+| `service.py` | ep22: the deployed API: ep21's app + `/bookings` on a `PostgresSaver`, drained on shutdown |
+| `Dockerfile`, `.dockerignore`, `requirements-app.txt` | ep22: the image: two stages, non-root, no torch, only the files it needs |
 | `budget.py` | the daily spend guard |
 | `fake_llm.py` | the scripted model for tests |
 

@@ -20,5 +20,30 @@ services:
       timeout: 3s
       retries: 20
 
+  # ep22: the API, built from our Dockerfile. Only with `docker compose --profile app up -d --build`, so
+  # `docker compose up -d postgres` still starts just the database for the other episodes.
+  app:
+    profiles: ["app"]
+    build: .
+    image: yatradesk-api:ep22
+    container_name: yatradesk-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://yatra:yatra@postgres:5432/yatradesk
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}     # read from .env by compose, never baked into the image
+      YATRA_MODE: protected
+      YATRA_STOP_AT: ${YATRA_STOP_AT:-2.50}
+    ports:
+      - "127.0.0.1:8840:8000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 512m
+    cpus: 1.0
+    restart: unless-stopped
+    stop_grace_period: 25s
+
 volumes:
   pgdata:

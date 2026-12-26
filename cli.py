@@ -81,6 +81,10 @@
     python cli.py ep20 gateway --url URL    the ep18 gateway with a running vLLM server as model A
     python cli.py ep21 load [--only overload]   500 req/s at app.py (mock model): naive vs protected, p50/p95
     python cli.py ep21 drain                SIGTERM mid-run: RunControl.request_drain(), then resume
+    docker compose --profile app up -d --build   (ep22: the API in our own image, next to Postgres)
+    python cli.py ep22 inspect              image size, non-root user, read-only, healthcheck
+    python cli.py ep22 restart              a booking waits for approval, the container restarts, it carries on
+    python cli.py ep22 sigterm              SIGTERM mid-booking: drained at a step boundary, resumed after
 """
 import argparse
 import json
@@ -1668,6 +1672,100 @@ def ep21(args):
     print(loadtest.table(runs))
 
 
+def ep22(args):
+    """Talks to the container from outside, the way a client would. Start it first:
+    docker compose --profile app up -d --build"""
+    import subprocess
+
+    import httpx
+    base = args.url
+    if args.mode == "inspect":
+        image = subprocess.run(["docker", "image", "inspect", "yatradesk-api:ep22", "--format",
+                                "{{.Size}} {{.Config.User}} {{json .Config.Healthcheck.Test}}"],
+                               capture_output=True, text=True).stdout.split(" ", 2)
+        print(f"   image: {int(image[0]) / 1e6:.0f} MB, runs as user {image[1]}, healthcheck {image[2].strip()}")
+        state = subprocess.run(["docker", "inspect", "yatradesk-app", "--format",
+                                "{{.State.Health.Status}} read-only={{.HostConfig.ReadonlyRootfs}} "
+                                "memory={{.HostConfig.Memory}}"], capture_output=True, text=True).stdout.strip()
+        print(f"   container: {state}")
+        whoami = subprocess.run(["docker", "exec", "yatradesk-app", "id"], capture_output=True, text=True).stdout
+        print(f"   inside: {whoami.strip()}")
+        touch = subprocess.run(["docker", "exec", "yatradesk-app", "touch", "/app/x"], capture_output=True, text=True)
+        print(f"   write to /app: {touch.stderr.strip() or 'allowed'}")
+        env_file = subprocess.run(["docker", "exec", "yatradesk-app", "ls", "/app"], capture_output=True, text=True)
+        print(f"   files in /app: {env_file.stdout.split()}")
+        print(f"   /health: {httpx.get(base + '/health').json()}")
+        print(f"   /ready: {httpx.get(base + '/ready').json()}")
+        return
+    budget.guard()
+    if args.mode == "sigterm":
+        sigterm_demo(base, TRIPS[args.trip]["text"])
+        return
+    start = time.perf_counter()
+    trip = TRIPS[args.trip]["text"]
+    booking = httpx.post(base + "/bookings", json={"request": trip}, timeout=120).json()
+    print(f"== POST /bookings {trip!r}  ({time.perf_counter() - start:.1f} s)")
+    print(f"   {booking['id']}: {booking['status']}, steps {booking['steps']}")
+    print(f"   question: {booking['question']}")
+    print("== docker compose restart app   (mid-booking: the process holding it is gone)")
+    start = time.perf_counter()
+    subprocess.run(["docker", "compose", "restart", "app"], check=True, capture_output=True)
+    while True:
+        status = subprocess.run(["docker", "inspect", "yatradesk-app", "--format", "{{.State.Health.Status}}"],
+                                capture_output=True, text=True).stdout.strip()
+        if status == "healthy":
+            break
+        time.sleep(0.5)
+    print(f"   healthy again after {time.perf_counter() - start:.1f} s")
+    again = httpx.get(f"{base}/bookings/{booking['id']}", timeout=30).json()
+    print(f"== GET /bookings/{booking['id']}: {again['status']}, steps {again['steps']}")
+    start = time.perf_counter()
+    done = httpx.post(f"{base}/bookings/{booking['id']}/decision", json={"action": args.decision}, timeout=120).json()
+    print(f"== POST /bookings/{booking['id']}/decision {args.decision}  ({time.perf_counter() - start:.1f} s)")
+    print(f"   {done['status']}, steps {done['steps']}")
+    print(f"   payment: {done['payment']}")
+    print(f"   {done['reply']}")
+    import ledger
+    holds = ledger.holds_for(booking["id"])
+    print(f"   holds in Postgres for this booking: {len(holds)} (released: {[hold['released'] for hold in holds]})")
+
+
+def wait_healthy():
+    import subprocess
+    start = time.perf_counter()
+    while True:
+        status = subprocess.run(["docker", "inspect", "yatradesk-app", "--format", "{{.State.Health.Status}}"],
+                                capture_output=True, text=True).stdout.strip()
+        if status == "healthy":
+            return time.perf_counter() - start
+        time.sleep(0.5)
+
+
+def sigterm_demo(base, trip):
+    """SIGTERM (docker compose stop) 0.6 s into a booking: the run drains at the next step boundary."""
+    import subprocess
+    import threading
+
+    import httpx
+    answer = {}
+
+    def book():
+        answer["booking"] = httpx.post(base + "/bookings", json={"request": trip}, timeout=60).json()
+    worker = threading.Thread(target=book)
+    worker.start()
+    time.sleep(0.6)
+    start = time.perf_counter()
+    subprocess.run(["docker", "compose", "stop", "app"], check=True, capture_output=True)
+    print(f"== docker compose stop, 0.6 s into the booking: stopped in {time.perf_counter() - start:.1f} s")
+    worker.join()
+    booking = answer["booking"]
+    print(f"   the request still got its answer: {booking['status']}, steps {booking['steps']}, next {booking['next']}")
+    subprocess.run(["docker", "compose", "--profile", "app", "up", "-d", "app"], check=True, capture_output=True)
+    print(f"== docker compose up -d app: healthy in {wait_healthy():.1f} s")
+    done = httpx.post(f"{base}/bookings/{booking['id']}/resume", timeout=60).json()
+    print(f"== POST /bookings/{booking['id']}/resume: {done['status']}, steps {done['steps']}")
+
+
 def save_json(name, data):
     Path("runtime").mkdir(exist_ok=True)
     Path("runtime", name).write_text(json.dumps(data, indent=1, ensure_ascii=False, default=str))
@@ -1856,6 +1954,13 @@ def main():
     twentyone.add_argument("--only", choices=["overload", "rag-down", "bulk-ingest"])
     twentyone.add_argument("--seconds", type=float, default=20)
     twentyone.set_defaults(func=ep21, real=False)
+
+    twentytwo = commands.add_parser("ep22", help="deploy: FastAPI + Docker + Postgres, a booking across a restart")
+    twentytwo.add_argument("mode", choices=["inspect", "restart", "sigterm"])
+    twentytwo.add_argument("--trip", default="T-05")
+    twentytwo.add_argument("--decision", default="approve", choices=["approve", "reject"])
+    twentytwo.add_argument("--url", default="http://127.0.0.1:8840")
+    twentytwo.set_defaults(func=ep22, real=False)
 
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")

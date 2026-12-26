@@ -1,0 +1,15 @@
+# Only what the Dockerfile copies goes in. Above all: never .env (the API key comes in at run time).
+*
+!requirements-app.txt
+!app.py
+!bulkhead.py
+!service.py
+!booking_flow.py
+!trip_graph.py
+!ledger.py
+!memory.py
+!tools.py
+!llm.py
+!budget.py
+!agent_plain.py
+!data/seed.json
