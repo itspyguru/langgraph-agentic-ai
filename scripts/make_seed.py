@@ -55,7 +55,34 @@ def make_flights():
                     },
                 })
                 number += 1
+    flights += make_short_notice_flights(number)
     flights.sort(key=lambda f: (f["origin"], f["dest"], f["date"], f["depart"]))
+    return flights
+
+
+def make_short_notice_flights(number):
+    """Three Delhi-Mumbai flights on 5 Feb, only 3 days away, for the book-ahead rule (P-03).
+    Their own random generator, so adding them did not change any other flight's fares."""
+    rng = random.Random(205)
+    flights = []
+    for depart in ["07:40", "12:15", "19:50"]:
+        saver = int(round(5200 * rng.uniform(1.0, 1.3), -1))
+        flights.append({
+            "id": f"JG-{number}",
+            "airline": "Jugnu Air",
+            "origin": "DEL",
+            "dest": "BOM",
+            "date": "2027-02-05",
+            "depart": depart,
+            "arrive": hhmm_plus(depart, 130),
+            "minutes": 130,
+            "fares": {
+                "saver": {"price": saver, "seats": rng.choice([1, 3]), "refundable": False},
+                "flexi": {"price": int(round(saver * 1.45, -1)), "seats": 4, "refundable": True},
+                "business": {"price": int(round(saver * 3.2, -1)), "seats": 2, "refundable": True},
+            },
+        })
+        number += 1
     return flights
 
 
@@ -99,6 +126,8 @@ TRIPS = [
     {"id": "T-04", "traveller": "TR-04", "text": "Rohan (TR-04) wants business class from Pune to Delhi on 12 Feb."},
     {"id": "T-05", "traveller": "TR-05", "text": "Kavya (TR-05): Chennai to Goa on 9 Feb, cheapest fare."},
     {"id": "T-06", "traveller": "TR-06", "text": "Vikram (TR-06) has to be in Kolkata from Hyderabad on 4 Feb."},
+    {"id": "T-07", "traveller": "TR-02",
+     "text": "Aarav (TR-02) has a client meeting in Mumbai on 5 Feb. Fly him from Delhi that morning."},
 ]
 
 

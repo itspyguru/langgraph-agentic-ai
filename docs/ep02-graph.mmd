@@ -1,0 +1,33 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	parse(parse)
+	search(search)
+	pick(pick)
+	hold(hold)
+	pay(pay)
+	email(email)
+	no_flights(no_flights)
+	nothing_allowed(nothing_allowed)
+	ask_manager(ask_manager)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> parse;
+	hold --> pay;
+	parse --> search;
+	pay --> email;
+	pick -.-> ask_manager;
+	pick -.-> hold;
+	pick -.-> nothing_allowed;
+	search -.-> no_flights;
+	search -.-> pick;
+	ask_manager --> __end__;
+	email --> __end__;
+	no_flights --> __end__;
+	nothing_allowed --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc

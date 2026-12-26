@@ -1622,6 +1622,87 @@
       }
     },
     {
+      "id": "JG-221",
+      "airline": "Jugnu Air",
+      "origin": "DEL",
+      "dest": "BOM",
+      "date": "2027-02-05",
+      "depart": "07:40",
+      "arrive": "09:50",
+      "minutes": 130,
+      "fares": {
+        "saver": {
+          "price": 5880,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8530,
+          "seats": 4,
+          "refundable": true
+        },
+        "business": {
+          "price": 18820,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-222",
+      "airline": "Jugnu Air",
+      "origin": "DEL",
+      "dest": "BOM",
+      "date": "2027-02-05",
+      "depart": "12:15",
+      "arrive": "14:25",
+      "minutes": 130,
+      "fares": {
+        "saver": {
+          "price": 6040,
+          "seats": 3,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8760,
+          "seats": 4,
+          "refundable": true
+        },
+        "business": {
+          "price": 19330,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
+      "id": "JG-223",
+      "airline": "Jugnu Air",
+      "origin": "DEL",
+      "dest": "BOM",
+      "date": "2027-02-05",
+      "depart": "19:50",
+      "arrive": "22:00",
+      "minutes": 130,
+      "fares": {
+        "saver": {
+          "price": 5930,
+          "seats": 1,
+          "refundable": false
+        },
+        "flexi": {
+          "price": 8600,
+          "seats": 4,
+          "refundable": true
+        },
+        "business": {
+          "price": 18980,
+          "seats": 2,
+          "refundable": true
+        }
+      }
+    },
+    {
       "id": "JG-101",
       "airline": "Jugnu Air",
       "origin": "DEL",
@@ -3357,6 +3438,11 @@
       "id": "T-06",
       "traveller": "TR-06",
       "text": "Vikram (TR-06) has to be in Kolkata from Hyderabad on 4 Feb."
+    },
+    {
+      "id": "T-07",
+      "traveller": "TR-02",
+      "text": "Aarav (TR-02) has a client meeting in Mumbai on 5 Feb. Fly him from Delhi that morning."
     }
   ]
 }
