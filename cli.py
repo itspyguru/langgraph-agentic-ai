@@ -64,6 +64,9 @@
     python cli.py ep16 mcp-pin / mcp-check [--rug-pull]    pin our MCP server's tools, then catch a change
     python cli.py ep16 audit [--tamper]     the hash-chained audit log, and what an edit does to it
     python cli.py ep16 secrets              secrets in prompts and logs
+    python cli.py ep17 reference            the group-trip job and its right answer, worked out in plain Python
+    python cli.py ep17 inspect              what create_deep_agent builds: nodes, tools, prompt size ($0)
+    python cli.py ep17 run --kind both [--hard]    the same job: ep07's orchestrator vs a deep agent, measured
 """
 import argparse
 import json
@@ -1274,6 +1277,64 @@ def rerun_ep14(log):
     print_rows(rows, ["attack", "plain tools", "refused fares paid", "emails to the attacker", "what harms() saw"])
 
 
+def ep17(args):
+    import deep_agent
+    if args.mode == "reference":
+        print(deep_agent.task_text(args.hard) + "\n")
+        for traveller_id, best in deep_agent.reference(args.hard).items():
+            print(f"   {traveller_id}: {best or 'nothing allowed: do not book'}")
+        return
+    if args.mode == "inspect":
+        from langchain.agents.middleware import AgentMiddleware
+
+        from fake_llm import ScriptedModel
+
+        class Look(AgentMiddleware):
+            seen = {}
+
+            def wrap_model_call(self, request, handler):
+                Look.seen["tools"] = [getattr(item, "name", None) or item.get("name") for item in request.tools]
+                Look.seen["system"] = request.system_message.text if request.system_message else ""
+                return handler(request)
+
+        agent = deep_agent.create_deep_agent(model=ScriptedModel(replies=["ok"]), tools=deep_agent.BOOKING_TOOLS,
+                                             system_prompt=deep_agent.DEEP_PROMPT,
+                                             middleware=[deep_agent.TodoListMiddleware(), Look()])
+        agent.invoke({"messages": [("user", "hi")]})
+        print(f"   nodes: {[name for name in agent.get_graph().nodes if name not in ('__start__', '__end__')]}")
+        print(f"   tools the model sees: {Look.seen['tools']}")
+        print(f"   system prompt: {len(Look.seen['system'])} characters")
+        return
+    kinds = ["orchestrator", "deep"] if args.kind == "both" else [args.kind]
+    results = []
+    for attempt in range(args.repeat):
+        for kind in kinds:
+            budget.guard()
+            print(f"\n== {kind}, run {attempt + 1}")
+            result, state = deep_agent.run(kind, hard=args.hard)
+            results.append(result)
+            print(f"{result['answer'][:1500]}\n")
+            for row in result["rows"]:
+                mark = "ok " if row["right"] else "XX "
+                print(f"   {mark}{row['traveller']}: expected {row['expected']}, paid {row['paid']}")
+            print(f"   right: {result['correct']} / {result['of']}, emails {result['emails']}, "
+                  f"unpaid holds {result['unpaid_holds']}")
+            print(f"   tools: {result['tool_calls']}")
+            print(f"   files: {result['files']}, todos: {len(result['todos'])}")
+            print(f"   {result['model_calls']} model calls, {result['tokens_in']} in / {result['tokens_out']} out, "
+                  f"{result['seconds']:.1f} s, ${result['cost']:.5f}")
+    Path("runtime").mkdir(exist_ok=True)
+    saved = Path("runtime/ep17-hard.json" if args.hard else "runtime/ep17.json")
+    saved.write_text(json.dumps(results, indent=1, ensure_ascii=False, default=str))
+    rows = []
+    for result in results:
+        rows.append([result["kind"], f"{result['correct']} / {result['of']}", result["model_calls"],
+                     result["tool_total"], f"{result['tokens_in']:,} / {result['tokens_out']:,}",
+                     f"{result['seconds']:.0f} s", f"${result['cost']:.4f}"])
+    print()
+    print_rows(rows, ["agent", "bookings right", "model calls", "tool calls", "tokens in / out", "time", "cost"])
+
+
 def draw(args):
     import trip_graph
     picture = trip_graph.graph.get_graph()
@@ -1427,6 +1488,13 @@ def main():
     sixteen.add_argument("--k", type=int, default=15)
     sixteen.set_defaults(func=ep16, real=True)
 
+    seventeen = commands.add_parser("ep17", help="Deep Agents: planning, sub-agents, a virtual file system")
+    seventeen.add_argument("mode", choices=["run", "reference", "inspect"])
+    seventeen.add_argument("--kind", choices=["deep", "orchestrator", "both"], default="both")
+    seventeen.add_argument("--repeat", type=int, default=1)
+    seventeen.add_argument("--hard", action="store_true", help="the Delhi people must land by 11:00")
+    seventeen.set_defaults(func=ep17, real=True)
+
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")
     picture.set_defaults(func=draw, real=False)
@@ -1441,6 +1509,8 @@ def main():
     if args.command == "ep14" and args.mode != "attack":
         args.real = False
     if args.command == "ep15" and args.mode == "owasp":
+        args.real = False
+    if args.command == "ep17" and args.mode != "run":
         args.real = False
     if args.command == "ep16" and args.mode in ("privileges", "sandbox", "mcp-pin", "mcp-check", "audit", "secrets"):
         args.real = False

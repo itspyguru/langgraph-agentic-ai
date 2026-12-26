@@ -33,3 +33,6 @@ fpdf2==2.9.0
 pylate==1.6.0
 # ep14: draws the approval letter with the hidden instruction (fpdf2 already pulls it in; now we use it directly)
 pillow==13.0.0
+# ep17: Deep Agents (planning, sub-agents, a virtual file system). It also pulls the Anthropic and Google
+# LangChain packages, which we don't use: our model still goes through OpenRouter.
+deepagents==0.7.56
