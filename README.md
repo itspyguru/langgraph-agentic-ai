@@ -29,7 +29,7 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env              # then paste your key into .env
-python cli.py trips               # the seven sample trip requests
+python cli.py trips               # the eight sample trip requests
 pytest -q                         # all tests, no key needed
 ```
 
@@ -42,17 +42,19 @@ pytest -q                         # all tests, no key needed
 |---|---|---|
 | ep01 | What an agent really is: an LLM, a loop and tools in plain Python, then the same in LangGraph | `python cli.py ep01 T-05 --mode plain` / `--mode graph` |
 | ep02 | LangGraph core: state, nodes, edges, conditional routing, the graph you can see | `python cli.py ep02 T-02 T-06 T-07`, `python cli.py draw --png` |
+| ep03 | Tools + the ReAct loop with `create_agent`: stop conditions (by hand, then `ModelCallLimitMiddleware` / `ToolCallLimitMiddleware`), output validation with Pydantic and retry/repair (by hand, then `ToolStrategy`) | `python cli.py ep03 T-08 --limits none\|hand\|middleware`, `python cli.py ep03 T-02 --output hand\|tool` |
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `data/seed.json` | 123 flights on 10 routes (9–12 Feb 2027, plus three short-notice Delhi–Mumbai flights on 5 Feb), 6 travellers, 5 travel policies, 7 sample trips (`scripts/make_seed.py` writes it) |
+| `data/seed.json` | 123 flights on 10 routes (9–12 Feb 2027, plus three short-notice Delhi–Mumbai flights on 5 Feb), 6 travellers, 5 travel policies, 8 sample trips (`scripts/make_seed.py` writes it) |
 | `tools.py` | the fake flight search, traveller lookup, policy check, seat hold, payment and email |
 | `llm.py` | `chat()` (plain OpenAI SDK), `make_model()` (the same model for LangChain), `CostMeter` |
 | `agent_plain.py` | ep01: the agent loop by hand, with hand-written tool schemas |
 | `agent_graph.py` | ep01: the same loop as a LangGraph graph (`model` → `tools` → `model` …) |
 | `trip_graph.py` | ep02: the booking as a hand-wired `StateGraph` (one model call to parse, the rest plain Python); picture in `docs/ep02-graph.png` |
+| `react_agent.py` | ep03: `create_agent`, our own limit middleware, `BookingResult` (checked against the real fares and payments), the repair loop |
 | `budget.py` | the daily spend guard |
 | `fake_llm.py` | the scripted model for tests |
 

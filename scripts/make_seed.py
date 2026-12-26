@@ -128,6 +128,8 @@ TRIPS = [
     {"id": "T-06", "traveller": "TR-06", "text": "Vikram (TR-06) has to be in Kolkata from Hyderabad on 4 Feb."},
     {"id": "T-07", "traveller": "TR-02",
      "text": "Aarav (TR-02) has a client meeting in Mumbai on 5 Feb. Fly him from Delhi that morning."},
+    {"id": "T-08", "traveller": "TR-04",
+     "text": "Rohan (TR-04) is flexible: find him the cheapest Pune to Delhi flight on any day from 3 to 12 Feb."},
 ]
 
 

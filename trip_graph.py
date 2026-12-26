@@ -45,7 +45,7 @@ def parse(state: TripState):
 
 def search(state: TripState):
     trip = state["trip"]
-    options = tools.search_flights(trip["origin"], trip["dest"], trip["date"])
+    options = tools.search_flights(trip["origin"], trip["dest"], trip["date"])["flights"]
     return {"options": options, "steps": [f"search: {len(options)} flights"]}
 
 

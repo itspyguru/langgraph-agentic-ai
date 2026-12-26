@@ -5,6 +5,7 @@
     python cli.py ep01 T-01 --mode graph    the same agent in LangGraph
     python cli.py ep02 T-01 T-06            the booking as a graph we wire by hand
     python cli.py draw                      save the ep02 graph as docs/ep02-graph.mmd (+ .png)
+    python cli.py ep03 T-08 --limits hand   ReAct with create_agent, stop conditions, validated output
 """
 import argparse
 import time
@@ -51,6 +52,25 @@ def ep02(args):
         print(f"   {seconds:.1f} s, ${meter.cost:.5f}")
 
 
+def ep03(args):
+    import react_agent
+    for trip_id in args.trips:
+        print(f"\n== {trip_id} (limits={args.limits}, output={args.output}): {TRIPS[trip_id]['text']}")
+        start = time.perf_counter()
+        run = react_agent.run(TRIPS[trip_id]["text"], args.limits, args.output)
+        seconds = time.perf_counter() - start
+        meter = run["meter"]
+        print(f"   tools:   {run['tool_calls']}")
+        print(f"   last:    {run['state']['messages'][-1].content[:200]}")
+        print(f"   result:  {run['result']!r}")
+        print(f"   repairs: {run['repairs']} (by hand), stopped by a limit: {run['stopped']}")
+        for message in run["state"]["messages"]:
+            if message.type == "tool" and message.name == "BookingResult" and "rror" in str(message.content):
+                print(f"   ToolStrategy retry: {str(message.content)[:160]}")
+        print(f"   {meter.calls} model calls, {meter.tokens_in} in / {meter.tokens_out} out tokens")
+        print(f"   {seconds:.1f} s, ${meter.cost:.5f}")
+
+
 def draw(args):
     import trip_graph
     picture = trip_graph.graph.get_graph()
@@ -75,6 +95,13 @@ def main():
     two = commands.add_parser("ep02", help="StateGraph: nodes, edges, conditional routing")
     two.add_argument("trips", nargs="+", choices=TRIPS)
     two.set_defaults(func=ep02, real=True)
+
+    three = commands.add_parser("ep03", help="create_agent, stop conditions, validated output")
+    three.add_argument("trips", nargs="+", choices=TRIPS)
+    three.add_argument("--limits", choices=["none", "hand", "middleware"], default="middleware")
+    three.add_argument("--output", choices=["hand", "tool"], default="tool",
+                       help="hand: our JSON + repair loop. tool: response_format=ToolStrategy")
+    three.set_defaults(func=ep03, real=True)
 
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")

@@ -19,7 +19,7 @@ def now():
     return datetime.fromisoformat(SEED["today"])
 
 
-def search_flights(origin: str, dest: str, date: str) -> list[dict]:
+def search_flights(origin: str, dest: str, date: str) -> dict:
     """Find flights from origin to dest on one date.
     origin and dest are airport codes like DEL, BOM, BLR. date is YYYY-MM-DD."""
     found = []
@@ -35,7 +35,9 @@ def search_flights(origin: str, dest: str, date: str) -> list[dict]:
                 "arrive": flight["arrive"],
                 "fares": fares,
             })
-    return found
+    # A dict, not a bare list: LangGraph's ToolNode sends a list as "content blocks",
+    # so an empty list [] reached the model as an empty message and it searched again and again (ep03).
+    return {"date": date, "count": len(found), "flights": found}
 
 
 def get_traveller(traveller_id: str) -> dict:

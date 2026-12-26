@@ -30,7 +30,7 @@ def test_every_route(monkeypatch, trip, last_step):
 def test_pick_takes_cheapest_allowed_morning_fare():
     state = {
         "trip": {"traveller_id": "TR-02", "cabin": "economy", "time_of_day": "evening"},
-        "options": trip_graph.tools.search_flights("DEL", "BOM", "2027-02-09"),
+        "options": trip_graph.tools.search_flights("DEL", "BOM", "2027-02-09")["flights"],
     }
     choice = trip_graph.pick(state)["choice"]
     assert choice["flight_id"] == "SG-102"

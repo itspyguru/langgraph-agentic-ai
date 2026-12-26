@@ -17,7 +17,7 @@ def test_policy_caps_staff_fare():
 
 
 def test_business_only_for_directors():
-    flight = tools.search_flights("PNQ", "DEL", "2027-02-12")[0]
+    flight = tools.search_flights("PNQ", "DEL", "2027-02-12")["flights"][0]
     assert tools.check_policy("TR-04", flight["flight_id"], "business")["allowed"] is False
     assert not any("P-02" in r for r in tools.check_policy("TR-03", "GW-121", "business")["reasons"])
 
