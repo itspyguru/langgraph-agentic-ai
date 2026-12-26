@@ -42,6 +42,12 @@ def fake_chat(replies):
     return chat
 
 
+def model_is_cached(name):
+    """Tests that need a real model run only if it is already downloaded: tests never download."""
+    from huggingface_hub import try_to_load_from_cache
+    return isinstance(try_to_load_from_cache(name, "config.json"), str)
+
+
 @pytest.fixture
 def kb_schema(monkeypatch, tmp_path):
     """Our own schema and cache folder, so the test never touches the real policy tables or saved answers."""

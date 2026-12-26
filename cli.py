@@ -32,6 +32,8 @@
     python cli.py ep09 search "TDAC?" --method bm25   one search method: vector, fts-all, fts-any, bm25, hybrid
     python cli.py ep09 eval                 every method on the 40-question golden set: recall@5, MRR, nDCG@10
     python cli.py ep09 hnsw-filter          why an HNSW search with a filter can return fewer rows than asked for
+    python cli.py ep10 search "lounge?"     hybrid top 50 -> cross-encoder: before and after, with times
+    python cli.py ep10 eval                 the ep09 table plus re-rankers, with a latency column
 """
 import argparse
 import time
@@ -416,6 +418,64 @@ def ep09(args):
     print(f"   {seconds * 1000:.0f} ms")
 
 
+def rerank_methods(conn):
+    """ep10: first stage -> cross-encoder, for a few first stages, candidate counts and re-rankers."""
+    import hybrid
+    import rerank
+
+    def vector(conn, question, k):
+        return hybrid.vector_search(conn, question, k)
+
+    def hybrid_filtered(conn, question, k):
+        return hybrid.hybrid_search(conn, question, k, hybrid.filters_for(question))
+
+    def method(first_stage, candidates, name=rerank.RERANKER):
+        def search(question):
+            reranked, times = rerank.search_and_rerank(conn, question["question"], first_stage, candidates, name)
+            return reranked
+        return search
+
+    tiny = "cross-encoder/ms-marco-TinyBERT-L2-v2"
+    bge = "BAAI/bge-reranker-base"
+    return {
+        "vector top 50 -> MiniLM-L6 CE": method(vector, 50),
+        "vector top 100 -> MiniLM-L6 CE": method(vector, 100),
+        "hybrid + filters top 20 -> MiniLM-L6 CE": method(hybrid_filtered, 20),
+        "hybrid + filters top 50 -> MiniLM-L6 CE": method(hybrid_filtered, 50),
+        "hybrid + filters top 50 -> TinyBERT-L2 CE": method(hybrid_filtered, 50, tiny),
+        "hybrid + filters top 50 -> bge-reranker-base": method(hybrid_filtered, 50, bge),
+    }
+
+
+def ep10(args):
+    import hybrid
+    import kb
+    import rerank
+    conn = kb.connect()
+    if args.mode == "eval":
+        start = time.perf_counter()
+        for name in ("cross-encoder/ms-marco-TinyBERT-L2-v2", "BAAI/bge-reranker-base", rerank.RERANKER):
+            rerank.cross_encoder(name).predict([("warm up", "word " * 80)] * 32)
+        print(f"   re-rankers loaded in {time.perf_counter() - start:.1f} s")
+        baselines = search_methods(conn)
+        methods = {"vector (ep09)": baselines["vector, title > heading"],
+                   "hybrid + filters (ep09)": baselines["hybrid + filters"]}
+        methods.update(rerank_methods(conn))
+        run_eval(methods, save="runtime/eval-ep10.json")
+        return
+    kb.embedder()
+    rerank.cross_encoder().predict([("warm up", "word " * 80)] * 32)   # the first real-sized batch is slow
+    reranked, times = rerank.search_and_rerank(
+        conn, args.text, lambda conn, question, k: hybrid.hybrid_search(conn, question, k,
+                                                                        hybrid.filters_for(question)))
+    before = kb.top_sections(sorted(reranked, key=lambda chunk: chunk["first_score"], reverse=True), args.k)
+    after = kb.top_sections(reranked, args.k)
+    print("   hybrid + filters (before)                         re-ranked by the cross-encoder (after)")
+    for one, two in zip(before, after):
+        print(f"   {one['section_id']:<48}  {two['score']:6.2f}  {two['section_id']}")
+    print(f"   search {times['search_ms']:.0f} ms + re-rank {len(reranked)} chunks {times['rerank_ms']:.0f} ms")
+
+
 def hnsw_filter_demo(conn, args):
     """pgvector's HNSW index finds hnsw.ef_search nearest chunks first and filters them after. A tight filter
     can leave fewer than LIMIT rows. pgvector 0.8+ can keep scanning: SET hnsw.iterative_scan."""
@@ -527,6 +587,12 @@ def main():
     nine.add_argument("--no-filters", action="store_true")
     nine.add_argument("--k", type=int, default=5)
     nine.set_defaults(func=ep09, real=False)
+
+    ten = commands.add_parser("ep10", help="re-rank with a cross-encoder, measured, with latency")
+    ten.add_argument("mode", choices=["search", "eval"])
+    ten.add_argument("text", nargs="?", default="My flight got cancelled at midnight and I'm stuck at the airport.")
+    ten.add_argument("--k", type=int, default=5)
+    ten.set_defaults(func=ep10, real=False)
 
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")

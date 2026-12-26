@@ -75,8 +75,16 @@ def averages(rows):
         "mrr": statistics.mean(row["mrr"] for row in rows),
         "ndcg@10": statistics.mean(row["ndcg@10"] for row in rows),
         "ms_p50": statistics.median(row["ms"] for row in rows),
+        "ms_p95": percentile([row["ms"] for row in rows], 95),
         "n": len(rows),
     }
+
+
+def percentile(values, p):
+    """The value p% of the way up the sorted list (nearest rank)."""
+    ordered = sorted(values)
+    index = max(0, math.ceil(p / 100 * len(ordered)) - 1)
+    return ordered[index]
 
 
 def by_kind(rows):
@@ -90,12 +98,12 @@ def by_kind(rows):
 
 
 def print_table(results):
-    print(f"\n| {'method':<40} | recall@5 | MRR   | nDCG@10 | ms p50 |")
-    print(f"|{'-' * 42}|----------|-------|---------|--------|")
+    print(f"\n| {'method':<40} | recall@5 | MRR   | nDCG@10 | ms p50 | ms p95 |")
+    print(f"|{'-' * 42}|----------|-------|---------|--------|--------|")
     for result in results:
         scores = result["all"]
         print(f"| {result['name']:<40} | {scores['recall@5']:.3f}    | {scores['mrr']:.3f} | {scores['ndcg@10']:.3f}"
-              f"   | {scores['ms_p50']:6.1f} |")
+              f"   | {scores['ms_p50']:6.1f} | {scores['ms_p95']:6.1f} |")
 
 
 def print_kinds(results, metric="ndcg@10"):

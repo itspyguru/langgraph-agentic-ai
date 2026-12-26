@@ -49,7 +49,8 @@ def vector_search(conn, query, k=50, filters=None, column="embedding"):
     where, params = where_clause(filters)
     params.update({"query": kb.embed_query(query), "k": k})
     rows = conn.execute(
-        f"""SELECT c.id, c.doc_id, c.section_id, c.heading, c.text, 1 - (c.{column} <=> %(query)s) AS score
+        f"""SELECT c.id, c.doc_id, d.title, c.section_id, c.heading, c.text,
+                   1 - (c.{column} <=> %(query)s) AS score
             FROM policy_chunks c JOIN policy_docs d USING (doc_id)
             WHERE {where}
             ORDER BY c.{column} <=> %(query)s
@@ -69,7 +70,8 @@ def fts_search(conn, query, k=50, filters=None, match="any"):
     else:
         tsquery = "replace(plainto_tsquery('english', %(query)s)::text, '&', '|')::tsquery"
     rows = conn.execute(
-        f"""SELECT c.id, c.doc_id, c.section_id, c.heading, c.text, ts_rank_cd(c.tsv, {tsquery}) AS score
+        f"""SELECT c.id, c.doc_id, d.title, c.section_id, c.heading, c.text,
+                   ts_rank_cd(c.tsv, {tsquery}) AS score
             FROM policy_chunks c JOIN policy_docs d USING (doc_id)
             WHERE c.tsv @@ {tsquery} AND {where}
             ORDER BY score DESC
@@ -107,7 +109,7 @@ scores AS (
     CROSS JOIN corpus
     GROUP BY t.chunk_id
 )
-SELECT c.id, c.doc_id, c.section_id, c.heading, c.text, s.score
+SELECT c.id, c.doc_id, d.title, c.section_id, c.heading, c.text, s.score
 FROM scores s
 JOIN policy_chunks c ON c.id = s.chunk_id
 JOIN policy_docs d USING (doc_id)
