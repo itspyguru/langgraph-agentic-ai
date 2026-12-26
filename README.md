@@ -80,7 +80,8 @@ your CPU. The first run downloads them from Hugging Face (about 70 MB for `thenl
 
 Real runs, timings, costs and API notes for episodes 1–7: [`docs/milestone1-results.md`](docs/milestone1-results.md),
 for episodes 8–12 (with every metric table): [`docs/milestone2-results.md`](docs/milestone2-results.md),
-and for episodes 13–17 (every attack, before and after): [`docs/milestone3-results.md`](docs/milestone3-results.md).
+for episodes 13–17 (every attack, before and after): [`docs/milestone3-results.md`](docs/milestone3-results.md),
+and for episodes 18–23 (gateway faults, caching costs, load tests, the saga's crash): [`docs/milestone4-results.md`](docs/milestone4-results.md).
 
 ## Files
 
