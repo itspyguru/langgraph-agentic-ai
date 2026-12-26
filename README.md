@@ -29,7 +29,7 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env              # then paste your key into .env
-python cli.py trips               # the eight sample trip requests
+python cli.py trips               # the nine sample trip requests
 pytest -q                         # all tests, no key needed
 ```
 
@@ -39,6 +39,9 @@ From episode 4 the agent's memory lives in Postgres. You need [Docker](https://d
 docker compose up -d postgres     # Postgres 17 + pgvector on localhost:5433
 docker compose down               # stop it (add -v to delete the data too)
 ```
+
+Episode 6's third-party MCP server (`mcp-server-time`) is started with `uvx`, which comes with
+[uv](https://docs.astral.sh/uv/).
 
 `cli.py` checks today's OpenRouter spend before it makes any model call and stops at $2.50
 (`YATRA_STOP_AT` changes the limit).
@@ -52,12 +55,13 @@ docker compose down               # stop it (add -v to delete the data too)
 | ep03 | Tools + the ReAct loop with `create_agent`: stop conditions (by hand, then `ModelCallLimitMiddleware` / `ToolCallLimitMiddleware`), output validation with Pydantic and retry/repair (by hand, then `ToolStrategy`) | `python cli.py ep03 T-08 --limits none\|hand\|middleware`, `python cli.py ep03 T-02 --output hand\|tool` |
 | ep04 | Memory + context engineering: checkpointer + threads (`PostgresSaver`), long-term store (`PostgresStore`), context compaction (by hand, then `SummarizationMiddleware`) | `docker compose up -d postgres`, `python cli.py ep04 demo`, `python cli.py ep04 long --compaction hand\|middleware` |
 | ep05 | Streaming + human in the loop: `interrupt()` + `Command(resume=)` to approve / edit / reject a booking before payment, the double-hold bug and the idempotency key that fixes it, `HumanInTheLoopMiddleware` | `python cli.py ep05 book T-05 --decision ask`, `--pause` then `python cli.py ep05 resume <thread>`, `--naive` |
+| ep06 | MCP: our own flight-search server (FastMCP), a client, the agent using it through `langchain.mcp.MCPAdapter`, then a third-party server (`mcp-server-time`) | `python mcp_server.py --http`, then `python cli.py ep06 inspect`, `python cli.py ep06 agent T-05 [--transport stdio]`, `python cli.py ep06 agent T-09 --time` |
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `data/seed.json` | 123 flights on 10 routes (9–12 Feb 2027, plus three short-notice Delhi–Mumbai flights on 5 Feb), 6 travellers, 5 travel policies, 8 sample trips (`scripts/make_seed.py` writes it) |
+| `data/seed.json` | 123 flights on 10 routes (9–12 Feb 2027, plus three short-notice Delhi–Mumbai flights on 5 Feb), 6 travellers, 5 travel policies, 9 sample trips (`scripts/make_seed.py` writes it) |
 | `tools.py` | the fake flight search, traveller lookup, policy check, seat hold, payment and email |
 | `llm.py` | `chat()` (plain OpenAI SDK), `make_model()` (the same model for LangChain), `CostMeter` |
 | `agent_plain.py` | ep01: the agent loop by hand, with hand-written tool schemas |
@@ -68,6 +72,8 @@ docker compose down               # stop it (add -v to delete the data too)
 | `compose.yaml` | Postgres 17 + pgvector on `127.0.0.1:5433` (384 MB limit) |
 | `ledger.py` | ep05: holds, payments and emails in Postgres, with idempotency keys |
 | `booking_flow.py` | ep05: the booking graph with `interrupt()`, edit/reject routes, streaming (`updates` + `custom` + `messages`), and the HITL-middleware agent |
+| `mcp_server.py` | ep06: FastMCP server: `search_flights`, `flight_details`, the `yatradesk://policies` resource (stdio, or HTTP on `127.0.0.1:8811`) |
+| `mcp_agent.py` | ep06: a plain FastMCP client, and the agent with MCP tools (HTTP, stdio, in-process, plus the time server) |
 | `budget.py` | the daily spend guard |
 | `fake_llm.py` | the scripted model for tests |
 

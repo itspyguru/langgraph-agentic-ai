@@ -15,6 +15,11 @@
     python cli.py ep05 resume <thread> --decision approve   (another process picks it up)
     python cli.py ep05 book T-05 --naive --decision approve the bug: the seat is held twice
     python cli.py ep05 agent T-05 --decision approve        HumanInTheLoopMiddleware on a ReAct agent
+    python mcp_server.py --http             (ep06: our MCP server, in a second terminal)
+    python cli.py ep06 inspect              MCP by hand: list tools, call one, read a resource
+    python cli.py ep06 agent T-05           the agent gets flight search from our MCP server
+    python cli.py ep06 agent T-05 --transport stdio    the same server, started as a subprocess
+    python cli.py ep06 agent T-09 --time    plus a third-party MCP server (mcp-server-time, via uvx)
 """
 import argparse
 import time
@@ -222,6 +227,24 @@ def agent_with_approval(checkpointer, args, meter):
     print(f"   {meter.calls} model calls, ${meter.cost:.5f}")
 
 
+def ep06(args):
+    import asyncio
+    import mcp_agent
+    if args.mode == "inspect":
+        target = mcp_agent.server_target(args.transport)
+        print(f"== inspecting {target}")
+        asyncio.run(mcp_agent.inspect_server(target))
+        return
+    print(f"\n== {args.trip} over MCP ({args.transport}, time server: {args.time}): {TRIPS[args.trip]['text']}")
+    start = time.perf_counter()
+    reply, calls, meter = asyncio.run(mcp_agent.run(TRIPS[args.trip]["text"], args.transport, args.time))
+    seconds = time.perf_counter() - start
+    print(f"\n{reply}\n")
+    print(f"   tool calls: {calls}")
+    print(f"   {meter.calls} model calls, {meter.tokens_in} in / {meter.tokens_out} out tokens")
+    print(f"   {seconds:.1f} s, ${meter.cost:.5f}")
+
+
 def draw(args):
     import trip_graph
     picture = trip_graph.graph.get_graph()
@@ -280,6 +303,18 @@ def main():
         sub.add_argument("--decision", default="ask", help="approve, reject, edit:flexi, or ask (type it)")
         sub.add_argument("--pause", action="store_true", help="stop at the approval and exit")
     five.set_defaults(func=ep05, real=True)
+
+    six = commands.add_parser("ep06", help="MCP: our server, a client, someone else's server")
+    six_modes = six.add_subparsers(dest="mode", required=True)
+    six_inspect = six_modes.add_parser("inspect")
+    six_inspect.set_defaults(real=False)
+    six_agent = six_modes.add_parser("agent")
+    six_agent.add_argument("trip", choices=TRIPS)
+    six_agent.add_argument("--time", action="store_true", help="also plug in the mcp-server-time server")
+    six_agent.set_defaults(real=True)
+    for sub in (six_inspect, six_agent):
+        sub.add_argument("--transport", choices=["http", "stdio", "memory"], default="http")
+    six.set_defaults(func=ep06)
 
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")
