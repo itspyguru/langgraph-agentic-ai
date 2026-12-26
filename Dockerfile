@@ -1,4 +1,4 @@
-# ep22: YatraDesk's API image. Our own, MIT like the rest of the repo: no LangSmith Agent Server, no licence key.
+# ep22: YatraDesk's API image (ep28 adds the capstone's files; the same image runs either app). Our own, MIT like the rest of the repo: no LangSmith Agent Server, no licence key.
 # Two stages: the first has pip and builds a virtualenv, the second copies only that venv and our code.
 
 FROM python:3.12-slim AS build
@@ -15,7 +15,11 @@ COPY --from=build /opt/venv /opt/venv
 WORKDIR /app
 COPY --chown=root:root app.py bulkhead.py service.py booking_flow.py trip_graph.py ledger.py memory.py tools.py \
      llm.py budget.py agent_plain.py ./
-COPY --chown=root:root data/seed.json data/seed.json
+# ep28: the capstone's layers (`uvicorn desk_app:app`): guard, cache, flag + canary, gateway, traces
+COPY --chown=root:root desk_app.py guardrails.py kb.py llm_cache.py docs_parse.py llm_evals.py prompts.py release.py \
+     observability.py gateway.py ./
+COPY --chown=root:root data/seed.json data/answer_golden.json data/
+COPY --chown=root:root data/policies data/policies
 USER yatra
 EXPOSE 8000
 HEALTHCHECK --interval=5s --timeout=3s --start-period=10s --retries=3 \

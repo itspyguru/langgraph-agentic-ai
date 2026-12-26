@@ -103,6 +103,10 @@
     python cli.py ep27 langfuse             the same with Langfuse prompt management (needs the keys)
     python cli.py ep27 simulate             4,000 requests, 5% canary, mock desk: the watcher rolls it back ($0)
     python cli.py ep27 live --canary v5 --percent 25 --requests 120   real answers, real online checks
+    docker compose --profile capstone up -d --build   (ep28: the whole desk, mock model unless YATRA_MOCK=0)
+    python cli.py ep28 load --rate 100 --seconds 30   open-loop load + a 5% canary, then every layer on one screen
+    python cli.py ep28 screen / stats       the one screen again; the containers' memory and CPU
+    python cli.py ep28 live --requests 30   real questions through the same container (YATRA_MOCK=0)
 """
 import argparse
 import json
@@ -2139,6 +2143,44 @@ def ep27(args):
     save_json(f"ep27-live-{args.canary}.json", result)
 
 
+def ep28(args):
+    """Talks to the capstone container from outside. Start it first:
+    docker compose --profile capstone up -d --build        (YATRA_MOCK=0 in front of it for the real model)"""
+    import subprocess
+
+    import capstone
+    if args.mode == "screen":
+        print(capstone.screen(capstone.metrics()))
+        return
+    if args.mode == "stats":
+        names = ["yatradesk-desk", "yatradesk-postgres", "yatradesk-redis"]
+        stats = subprocess.run(["docker", "stats", "--no-stream", "--format", "{{.Name}} {{.MemUsage}} {{.CPUPerc}}",
+                                *names], capture_output=True, text=True).stdout
+        print(stats.rstrip())
+        return
+    if args.mode == "load":
+        args.canary = args.canary or "v6"
+        print(f"== canary {args.canary} for {args.percent}% of travellers: {capstone.start_canary(args.canary, args.percent)}")
+        print(f"== open loop: {args.rate} req/s for {args.seconds:g} s at /desk/ask", flush=True)
+        run = capstone.run_load(args.rate, args.seconds)
+        numbers = capstone.metrics()
+        print(capstone.screen(numbers, run))
+        save_json("ep28-load.json", {"client": run[1], "achieved": run[0], "server": numbers})
+        return
+    budget.guard()
+    if args.canary:
+        print(f"== canary {args.canary} for {args.percent}%: {capstone.start_canary(args.canary, args.percent)}")
+    rows = capstone.live(args.requests)
+    for row in rows:
+        reply = row["reply"]
+        what = reply.get("answer") or reply.get("blocked") or reply.get("error")
+        print(f"   {row['status']} {reply.get('version', '-'):<3} {reply.get('provider', '-'):<10} "
+              f"{'cached ' if reply.get('cached') else ''}{row['request']['text'][:50]!r} -> {str(what)[:80]}")
+    numbers = capstone.metrics()
+    print(capstone.screen(numbers))
+    save_json("ep28-live.json", {"rows": rows, "server": numbers})
+
+
 @contextmanager
 def saga_graph(args):
     import saga
@@ -2384,6 +2426,15 @@ def main():
     twentyseven.add_argument("--stable-bad", type=float, default=0.03, help="simulate: the mock stable's bad rate")
     twentyseven.add_argument("--canary-bad", type=float, default=0.25, help="simulate: the mock canary's bad rate")
     twentyseven.set_defaults(func=ep27, real=False)
+
+    twentyeight = commands.add_parser("ep28", help="capstone: the whole desk under load, every layer on one screen")
+    twentyeight.add_argument("mode", choices=["load", "screen", "stats", "live"])
+    twentyeight.add_argument("--rate", type=float, default=100, help="load: requests a second")
+    twentyeight.add_argument("--seconds", type=float, default=30)
+    twentyeight.add_argument("--canary", default=None, help="the prompt version to roll out (load: default v6)")
+    twentyeight.add_argument("--percent", type=int, default=5)
+    twentyeight.add_argument("--requests", type=int, default=30, help="live: real questions, one at a time")
+    twentyeight.set_defaults(func=ep28, real=False)
 
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")

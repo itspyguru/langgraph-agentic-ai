@@ -13,3 +13,15 @@
 !budget.py
 !agent_plain.py
 !data/seed.json
+!desk_app.py
+!guardrails.py
+!kb.py
+!llm_cache.py
+!docs_parse.py
+!llm_evals.py
+!prompts.py
+!release.py
+!observability.py
+!gateway.py
+!data/policies/
+!data/answer_golden.json
