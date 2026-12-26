@@ -79,6 +79,8 @@
     python cli.py ep20 results              the Kaggle T4 run: vLLM spike, KV cache, prefix caching, speculative decoding
     python cli.py ep20 build                write kaggle/bench/bench.py, then kaggle kernels push -p kaggle/bench
     python cli.py ep20 gateway --url URL    the ep18 gateway with a running vLLM server as model A
+    python cli.py ep21 load [--only overload]   500 req/s at app.py (mock model): naive vs protected, p50/p95
+    python cli.py ep21 drain                SIGTERM mid-run: RunControl.request_drain(), then resume
 """
 import argparse
 import json
@@ -1644,6 +1646,28 @@ def ep20(args):
                    ["call", "served by", "attempts", "time", "last gateway event"])
 
 
+def ep21(args):
+    if args.mode == "drain":
+        import drain
+        log, result = drain.demo()
+        for line in log:
+            print(f"   {line}")
+        return
+    import asyncio
+
+    import loadtest
+    runs = []
+    names = [args.only] if args.only else list(loadtest.SCENARIOS)
+    for name in names:
+        for mode in ["naive", "protected"]:
+            print(f"== {name}, {mode}", flush=True)
+            run = asyncio.run(loadtest.run_scenario(name, mode, args.seconds))
+            print(f"   sent at {run['achieved_rate']:.0f} req/s, {run['wall']:.1f} s with the tail", flush=True)
+            runs.append(run)
+    save_json("ep21-load.json", runs)
+    print(loadtest.table(runs))
+
+
 def save_json(name, data):
     Path("runtime").mkdir(exist_ok=True)
     Path("runtime", name).write_text(json.dumps(data, indent=1, ensure_ascii=False, default=str))
@@ -1826,6 +1850,12 @@ def main():
     twenty.add_argument("--backend", help="build: force an attention backend")
     twenty.add_argument("--url", default="http://127.0.0.1:8000/v1", help="gateway: a vLLM server")
     twenty.set_defaults(func=ep20, real=False)
+
+    twentyone = commands.add_parser("ep21", help="backpressure, bulkheads, CQRS: a load test on a mock model")
+    twentyone.add_argument("mode", choices=["load", "drain"])
+    twentyone.add_argument("--only", choices=["overload", "rag-down", "bulk-ingest"])
+    twentyone.add_argument("--seconds", type=float, default=20)
+    twentyone.set_defaults(func=ep21, real=False)
 
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")

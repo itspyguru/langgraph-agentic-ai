@@ -36,3 +36,5 @@ pillow==13.0.0
 # ep17: Deep Agents (planning, sub-agents, a virtual file system). It also pulls the Anthropic and Google
 # LangChain packages, which we don't use: our model still goes through OpenRouter.
 deepagents==0.7.56
+# ep21: the web app (FastAPI on the uvicorn and starlette pinned above)
+fastapi==0.168.5
