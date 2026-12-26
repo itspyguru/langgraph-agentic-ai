@@ -1,0 +1,63 @@
+# ep26: the regression gate in CI. Every pull request runs the free tests; a pull request that touches a prompt,
+# the agent or an eval set also runs the gate on real models (about $0.03 a run) and fails if any check fails.
+# The OpenRouter key is a repository secret (Settings -> Secrets -> Actions -> OPENROUTER_API_KEY), never in git.
+name: eval-gate
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:1.0.0-pg17
+        env:
+          POSTGRES_USER: yatra
+          POSTGRES_PASSWORD: yatra
+          POSTGRES_DB: yatradesk
+        ports: ["5433:5432"]
+        options: --health-cmd "pg_isready -U yatra" --health-interval 2s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: ruff check .
+      - run: pytest -q
+
+  gate:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: did this change touch a prompt, the agent or an eval set?
+        id: changed
+        run: |
+          if git diff --name-only origin/${{ github.base_ref || 'main' }}...HEAD | grep -E -q \
+               '^(prompts\.py|agent_plain\.py|react_agent\.py|tools\.py|llm\.py|gate\.py|llm_evals\.py|agent_evals\.py|data/answer_golden\.json|data/agent_cases\.json)$'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v6
+        if: steps.changed.outputs.run == 'true' || github.event_name == 'workflow_dispatch'
+        with:
+          python-version: "3.12"
+          cache: pip
+      - if: steps.changed.outputs.run == 'true' || github.event_name == 'workflow_dispatch'
+        run: pip install -r requirements.txt
+      - name: the gate (exit code 1 = "don't ship")
+        if: steps.changed.outputs.run == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          YATRA_STOP_AT: "2.50"
+        run: python cli.py ep26 gate --prompt "$(python -c 'import prompts; print(prompts.STABLE)')"
+      - uses: actions/upload-artifact@v5
+        if: always() && (steps.changed.outputs.run == 'true' || github.event_name == 'workflow_dispatch')
+        with:
+          name: gate-report
+          path: runtime/ep26-gate-*.json

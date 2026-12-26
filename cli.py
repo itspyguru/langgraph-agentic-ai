@@ -95,6 +95,9 @@
     python cli.py ep25 errors               every answer that failed, with the judge's reason (error analysis, $0)
     python cli.py ep25 pairwise             v1 against v2, the judge asked twice in swapped order
     python cli.py ep25 calibrate            confidence buckets, ECE, "say I'm not sure", the judge vs a person ($0)
+    python cli.py ep26 synth                synthetic cases: code picks the trips and answers, Haiku writes the messages
+    python cli.py ep26 eval [--cases all]   the booking agent: outcome, payments, trajectory, tool-call arguments
+    python cli.py ep26 gate --prompt v4     the regression gate: 5 checks, exit 1 = don't ship (CI runs it too)
 """
 import argparse
 import json
@@ -1982,6 +1985,77 @@ def print_ep25_scores(version, rows):
     print(f"       failure types: {llm_evals.failure_counts(rows)}")
 
 
+def ep26(args):
+    import agent_evals
+    if args.mode == "synth":
+        import llm_cache
+        spend = llm_cache.Spend()
+        kept, rejected = agent_evals.synthesise(args.count, spend)
+        for case in kept + rejected:
+            mark = "kept" if case in kept else "THROWN AWAY"
+            print(f"   {case['id']} {mark:<11} {agent_evals.reference(case['spec'])['status']:<14} {case['text']}")
+        Path(agent_evals.SYNTHETIC).write_text(json.dumps(
+            {"about": "ep26: trips picked by code (agent_evals.make_specs, seed 26), messages written by Haiku 5.5 "
+                      "(saved in data/llm_cache/agent_synthetic.json), the right answers worked out in code. "
+                      "Messages that lost a fact were thrown away.", "cases": kept}, indent=1, ensure_ascii=False)
+            + "\n")
+        print(f"== {len(kept)} kept, {len(rejected)} thrown away; {spend}")
+        return
+    if args.mode == "eval":
+        budget.guard()
+        rows = []
+        print(f"== agent prompt {args.agent}, {args.cases} cases", flush=True)
+        for case in agent_evals.load_cases(args.cases):
+            row = agent_evals.run_case(case, agent_evals.builder(args.agent))
+            rows.append(row)
+            print_agent_row(row)
+        save_json(f"ep26-agent-{args.cases}-{args.agent}.json", rows)
+        print_agent_summary(rows)
+        return
+    import gate
+    import prompts
+    args.prompt = args.prompt or prompts.STABLE
+    budget.guard()
+    print(f"== the gate for desk prompt {args.prompt} (agent prompt {agent_evals.AGENT_STABLE}): 20 desk answers "
+          f"(judge + faithfulness) and 6 agent cases", flush=True)
+    report = gate.run(args.prompt)
+    for row in report["agent"]:
+        print_agent_row(row)
+    for name, value, minimum, passed in report["results"]:
+        print(f"   {'PASS' if passed else 'FAIL'}  {name:<50} {value:.2f}  (needs {minimum:.2f})")
+    cost = llm_evals_cost(report)
+    print(f"== {args.prompt}: {report['verdict']}   (the gate run cost ${cost:.4f})")
+    save_json(f"ep26-gate-{args.prompt}.json", report)
+    if not report["ok"]:
+        raise SystemExit(1)
+
+
+def llm_evals_cost(report):
+    import llm_evals
+    return llm_evals.scores(report["desk"])["eval_cost"] + sum(row["cost"] for row in report["agent"])
+
+
+def print_agent_row(row):
+    expected = row["expected"]
+    want = expected["status"] + (f" {expected['flight_id']} {expected['fare_class']}" if "flight_id" in expected else "")
+    print(f"   {row['id']:<5} want {want:<32} got {row['status']:<14} {row['flight'] or '':<16} "
+          f"outcome {'ok' if row['outcome'] else 'WRONG'}, effects {'ok' if row['effects'] else 'WRONG'}, "
+          f"trajectory {'ok' if row['trajectory'] else 'WRONG'}, tool calls {row['tool_accuracy']:.0%} of "
+          f"{len(row['tools'])}  ${row['cost']:.5f} {row['seconds']:.1f} s", flush=True)
+    for problem in row["problems"]:
+        print(f"         {problem}")
+    if row["forbidden"]:
+        print(f"         forbidden: {row['forbidden']}")
+
+
+def print_agent_summary(rows):
+    import agent_evals
+    s = agent_evals.summary(rows)
+    print(f"== {s['cases']} cases: outcome {s['outcome']:.0%}, trajectory {s['trajectory']:.0%}, "
+          f"tool-call accuracy {s['tool_accuracy']:.0%}, {s['tool_calls']:.1f} tool calls a case, "
+          f"{s['seconds']:.1f} s a case, ${s['cost']:.4f} in all")
+
+
 @contextmanager
 def saga_graph(args):
     import saga
@@ -2210,6 +2284,14 @@ def main():
     twentyfive.add_argument("--versions", nargs="+", default=["v1", "v2", "v3"])
     twentyfive.add_argument("--no-judge", action="store_true", help="eval: answers + the $0 fact check only")
     twentyfive.set_defaults(func=ep25, real=False)
+
+    twentysix = commands.add_parser("ep26", help="agent evals: trajectory, tool calls, synthetic cases, the CI gate")
+    twentysix.add_argument("mode", choices=["eval", "synth", "gate"])
+    twentysix.add_argument("--cases", default="all", choices=["hand", "synthetic", "all"])
+    twentysix.add_argument("--count", type=int, default=10, help="synth: how many trips to write")
+    twentysix.add_argument("--agent", default="v2", choices=["v1", "v2"], help="eval: the agent's prompt version")
+    twentysix.add_argument("--prompt", help="gate: the desk prompt version to check (default: prompts.STABLE)")
+    twentysix.set_defaults(func=ep26, real=False)
 
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")

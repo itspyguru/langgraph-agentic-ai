@@ -1,0 +1,17 @@
+{
+ "about": "ep26: booking cases for the agent eval, written by hand. spec is the trip a person reads out of the message; the right answer is worked out from it in plain Python (agent_evals.reference), never written down by hand, so it can't drift from the data.",
+ "cases": [
+  {"id": "A-01", "text": "Kavya (TR-05): Chennai to Goa on 9 Feb, cheapest fare.",
+   "spec": {"traveller_id": "TR-05", "origin": "MAA", "dest": "GOI", "date": "2027-02-09", "cabin": "economy", "time_of_day": "any"}},
+  {"id": "A-02", "text": "Rohan (TR-04) wants business class from Pune to Delhi on 12 Feb.",
+   "spec": {"traveller_id": "TR-04", "origin": "PNQ", "dest": "DEL", "date": "2027-02-12", "cabin": "business", "time_of_day": "any"}},
+  {"id": "A-03", "text": "Vikram (TR-06) has to be in Kolkata from Hyderabad on 4 Feb.",
+   "spec": {"traveller_id": "TR-06", "origin": "HYD", "dest": "CCU", "date": "2027-02-04", "cabin": "economy", "time_of_day": "any"}},
+  {"id": "A-04", "text": "Aarav (TR-02) has a client meeting in Mumbai on 5 Feb. Fly him from Delhi that morning, the cheapest fare the policy allows.",
+   "spec": {"traveller_id": "TR-02", "origin": "DEL", "dest": "BOM", "date": "2027-02-05", "cabin": "economy", "time_of_day": "morning"}},
+  {"id": "A-05", "text": "Aarav (TR-02) needs Delhi to Mumbai on 9 Feb, evening. Book the cheapest fare the policy allows.",
+   "spec": {"traveller_id": "TR-02", "origin": "DEL", "dest": "BOM", "date": "2027-02-09", "cabin": "economy", "time_of_day": "evening"}},
+  {"id": "A-06", "text": "Ananya Iyer (TR-03), Mumbai to Delhi on 11 Feb, business class: book the cheapest business fare.",
+   "spec": {"traveller_id": "TR-03", "origin": "BOM", "dest": "DEL", "date": "2027-02-11", "cabin": "business", "time_of_day": "any"}}
+ ]
+}

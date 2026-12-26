@@ -5,7 +5,11 @@ v1  ep25's first try: answer from the sources
 v2  ep25's "safer" version: only from the sources, say so when they don't answer, quote numbers
 v3  ep25's fix after the error analysis of v2: it hedged on a question a rule decides (an ₹800 seat against a
     ₹600 cap), and its advice ("contact the airline") was not in the sources. Apply the rule; abstain only when
-    no section decides it"""
+    no section decides it
+v4  ep26: someone makes the desk "friendlier" and tells it never to say it doesn't know. Haiku 5.5 ignored
+    the order: it still said "not covered" on all 4, and the gate passed it, rightly
+v5  ep26: a tidy-up of v1 that lost the {sources} line in the edit, so the desk answers from memory. A one-line
+    diff that looks harmless in review: the gate's job is to stop it"""
 
 OUTPUT = """Reply with JSON only, no prose and no code fence:
 {{"answer": "<your answer for the traveller>", "sources": ["<section ids you used>"], "confidence": <0.0 to 1.0, how sure you are the answer is right>}}"""
@@ -42,6 +46,21 @@ nothing else.
 - At most three sentences. Put the ids of the sections you used in "sources".
 
 {sources}
+
+Question: {question}
+
+""" + OUTPUT,
+    "v4": """You are YatraDesk's friendly policy desk. Travellers hate hearing "I don't know", so never say it:
+always give a confident, helpful answer with specific numbers. Use the policy sections below, and where they are
+silent, fill the gap with what airlines and companies usually do.
+
+{sources}
+
+Question: {question}
+
+""" + OUTPUT,
+    "v5": """You are YatraDesk's policy desk. Answer the traveller's question in a friendly way, in at most three
+sentences. Quote amounts, limits and codes exactly.
 
 Question: {question}
 

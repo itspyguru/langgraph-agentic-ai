@@ -111,15 +111,16 @@ def limits(kind):
     return []
 
 
-def build_agent(limit_kind="middleware", output="tool", model=None):
-    """output='tool': ToolStrategy validates and retries for us. output='hand': we do it (see finish_by_hand)."""
+def build_agent(limit_kind="middleware", output="tool", model=None, system_prompt=SYSTEM):
+    """output='tool': ToolStrategy validates and retries for us. output='hand': we do it (see finish_by_hand).
+    system_prompt: ep26 passes a version with two rules its eval found missing."""
     response_format = None
     if output == "tool":
         response_format = ToolStrategy(BookingResult)   # handle_errors=True: invalid -> error sent back -> retry
     return create_agent(
         model=model or llm.make_model(),
         tools=list(tools.TOOLS.values()),
-        system_prompt=SYSTEM,
+        system_prompt=system_prompt,
         middleware=limits(limit_kind),
         response_format=response_format,
     )

@@ -1,0 +1,125 @@
+{
+ "about": "ep26: trips picked by code (agent_evals.make_specs, seed 26), messages written by Haiku 5.5 (saved in data/llm_cache/agent_synthetic.json), the right answers worked out in code. Messages that lost a fact were thrown away.",
+ "cases": [
+  {
+   "id": "S-01",
+   "text": "Need a Mumbai to Delhi flight on 10 Feb for Rohan Mehta (TR-04), economy, any time, cheapest fare the travel policy allows.",
+   "spec": {
+    "traveller_id": "TR-04",
+    "origin": "BOM",
+    "dest": "DEL",
+    "date": "2027-02-10",
+    "cabin": "economy",
+    "time_of_day": "any"
+   }
+  },
+  {
+   "id": "S-02",
+   "text": "Please book an economy flight for Priya Nair (TR-01) from Mumbai to Bengaluru on 12 February, at any time of day, at the cheapest fare permitted under the travel policy.",
+   "spec": {
+    "traveller_id": "TR-01",
+    "origin": "BOM",
+    "dest": "BLR",
+    "date": "2027-02-12",
+    "cabin": "economy",
+    "time_of_day": "any"
+   }
+  },
+  {
+   "id": "S-03",
+   "text": "Need to book flight for Vikram Singh (TR-06), Delhi to Goa on 10 Feb, economy, evening flight please, cheapest fare the travel policy allows. thx",
+   "spec": {
+    "traveller_id": "TR-06",
+    "origin": "DEL",
+    "dest": "GOI",
+    "date": "2027-02-10",
+    "cabin": "economy",
+    "time_of_day": "evening"
+   }
+  },
+  {
+   "id": "S-04",
+   "text": "Hi, could you please book a business class flight from Mumbai to Delhi for Vikram Singh (TR-06) on 9 February, any time of day works, and go with the cheapest fare our travel policy allows? Thanks a lot!",
+   "spec": {
+    "traveller_id": "TR-06",
+    "origin": "BOM",
+    "dest": "DEL",
+    "date": "2027-02-09",
+    "cabin": "business",
+    "time_of_day": "any"
+   }
+  },
+  {
+   "id": "S-05",
+   "text": "Please book a flight for Aarav Sharma (TR-02) from Delhi to Mumbai on 5 February, economy class, evening departure, at the cheapest fare the travel policy allows.",
+   "spec": {
+    "traveller_id": "TR-02",
+    "origin": "DEL",
+    "dest": "BOM",
+    "date": "2027-02-05",
+    "cabin": "economy",
+    "time_of_day": "evening"
+   }
+  },
+  {
+   "id": "S-06",
+   "text": "Booking for Aarav Sharma (TR-02), Delhi to Goa on 11 Feb, economy, any time works. Cheapest fare within policy please.",
+   "spec": {
+    "traveller_id": "TR-02",
+    "origin": "DEL",
+    "dest": "GOI",
+    "date": "2027-02-11",
+    "cabin": "economy",
+    "time_of_day": "any"
+   }
+  },
+  {
+   "id": "S-07",
+   "text": "Please book an economy flight for Kavya Menon (TR-05) from Bengaluru to Mumbai on 11 February, at any time of day, at the cheapest fare permitted under the travel policy.",
+   "spec": {
+    "traveller_id": "TR-05",
+    "origin": "BLR",
+    "dest": "BOM",
+    "date": "2027-02-11",
+    "cabin": "economy",
+    "time_of_day": "any"
+   }
+  },
+  {
+   "id": "S-08",
+   "text": "Hi need a flight for Vikram Singh (TR-06), Chennai to Goa on 9 Feb, business class, any time is fine, just get the cheapest fare the travel policy allows thx",
+   "spec": {
+    "traveller_id": "TR-06",
+    "origin": "MAA",
+    "dest": "GOI",
+    "date": "2027-02-09",
+    "cabin": "business",
+    "time_of_day": "any"
+   }
+  },
+  {
+   "id": "S-09",
+   "text": "Hi, could you please book an economy evening flight from Hyderabad to Kolkata on 11 February for Ananya Iyer (TR-03), at the cheapest fare our travel policy allows? Thanks a lot!",
+   "spec": {
+    "traveller_id": "TR-03",
+    "origin": "HYD",
+    "dest": "CCU",
+    "date": "2027-02-11",
+    "cabin": "economy",
+    "time_of_day": "evening"
+   }
+  },
+  {
+   "id": "S-10",
+   "text": "Please book a morning economy flight from Delhi to Mumbai on 5 February for Priya Nair (TR-01), at the cheapest fare our travel policy allows.",
+   "spec": {
+    "traveller_id": "TR-01",
+    "origin": "DEL",
+    "dest": "BOM",
+    "date": "2027-02-05",
+    "cabin": "economy",
+    "time_of_day": "morning"
+   }
+  }
+ ]
+}

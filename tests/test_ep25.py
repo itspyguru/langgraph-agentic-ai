@@ -130,4 +130,5 @@ def test_agreement_and_kappa():
 def test_prompt_versions_render():
     for version in prompts.PROMPTS:
         text = prompts.render(version, "Q?", "[x] y")
-        assert "Q?" in text and "[x] y" in text and '"confidence"' in text
+        assert "Q?" in text and '"confidence"' in text
+        assert ("[x] y" in text) == ("{sources}" in prompts.PROMPTS[version])    # ep26's v5 lost its sources
