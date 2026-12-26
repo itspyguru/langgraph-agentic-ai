@@ -45,5 +45,21 @@ services:
     restart: unless-stopped
     stop_grace_period: 25s
 
+  # ep27: Redis for the feature flag, the canary's counters and (ep28) the answer cache. volatile-lru: only keys
+  # with a TTL (cached answers) are ever evicted, never the flag. Like Postgres, it
+  # listens on this machine only (127.0.0.1:6380). `docker compose up -d redis` starts it alone.
+  redis:
+    image: redis:8.6.10-alpine
+    container_name: yatradesk-redis
+    command: ["redis-server", "--maxmemory", "48mb", "--maxmemory-policy", "volatile-lru", "--save", ""]
+    ports:
+      - "127.0.0.1:6380:6379"
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
 volumes:
   pgdata:

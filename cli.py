@@ -98,6 +98,11 @@
     python cli.py ep26 synth                synthetic cases: code picks the trips and answers, Haiku writes the messages
     python cli.py ep26 eval [--cases all]   the booking agent: outcome, payments, trajectory, tool-call arguments
     python cli.py ep26 gate --prompt v4     the regression gate: 5 checks, exit 1 = don't ship (CI runs it too)
+    docker compose up -d redis              (ep27: the flag, the canary's counters)
+    python cli.py ep27 registry             prompt versions + labels in Redis: promote, roll back, nothing edited
+    python cli.py ep27 langfuse             the same with Langfuse prompt management (needs the keys)
+    python cli.py ep27 simulate             4,000 requests, 5% canary, mock desk: the watcher rolls it back ($0)
+    python cli.py ep27 live --canary v5 --percent 25 --requests 120   real answers, real online checks
 """
 import argparse
 import json
@@ -2056,6 +2061,84 @@ def print_agent_summary(rows):
           f"{s['seconds']:.1f} s a case, ${s['cost']:.4f} in all")
 
 
+def ep27(args):
+    import prompts
+    import release
+    if args.mode == "langfuse":
+        import observability
+        if not observability.langfuse_configured():
+            print("   PENDING: no Langfuse keys in .env; `ep27 registry` shows the same versions + labels in Redis")
+            return
+        client = observability.langfuse_client()
+        numbers = release.langfuse_push(client)
+        print(f"   pushed to Langfuse prompt 'policy-desk': {numbers} (labels: production -> {prompts.STABLE})")
+        production = client.get_prompt("policy-desk", label="production", cache_ttl_seconds=0)
+        print(f"   get_prompt(label='production') -> version {production.version}")
+        client.update_prompt(name="policy-desk", version=numbers["v6"], new_labels=["canary"])
+        canary = client.get_prompt("policy-desk", label="canary", cache_ttl_seconds=0)
+        print(f"   update_prompt(version={numbers['v6']}, new_labels=['canary']) -> canary is version {canary.version}")
+        filled = production.compile(question="Is lounge access covered?", sources="[x] ...")
+        print(f"   compile() fills {{{{question}}}} and {{{{sources}}}}: {filled.splitlines()[-4][:80]!r}")
+        return
+    try:
+        store = release.connect()
+        store.ping()
+    except Exception:
+        raise SystemExit("Redis is not running: docker compose up -d redis")
+    if args.mode == "registry":
+        store.delete(release.REGISTRY + ":meta", release.REGISTRY + ":versions", release.REGISTRY + ":labels")
+        registry = release.PromptRegistry(store)
+        numbers = release.seed_registry(registry)
+        print(f"   versions in Redis: {numbers}")
+        print(f"   labels: {registry.labels()}")
+        registry.label("canary", numbers["v6"])
+        print(f"   label canary -> v6 (version {numbers['v6']}): {registry.labels()}")
+        registry.label("production", numbers["v6"])
+        print(f"   promote: production -> {numbers['v6']}: {registry.labels()}")
+        registry.label("production", numbers[prompts.STABLE])
+        print(f"   roll back: production -> {numbers[prompts.STABLE]} again. No text was edited: {registry.labels()}")
+        return
+    if args.mode == "flag":
+        print(f"   {release.FLAG}: {store.hgetall(release.FLAG)}")
+        return
+    if args.mode == "simulate":
+        rates = {prompts.STABLE: args.stable_bad, args.canary: args.canary_bad}
+        result = release.simulate(store, args.requests, args.percent, rates, canary=args.canary)
+        print(f"== {args.requests} requests, {args.percent}% canary ({args.canary}, bad {args.canary_bad:.0%}) "
+              f"vs stable {prompts.STABLE} (bad {args.stable_bad:.0%}), mock desk, $0")
+        print(f"   served: {result['served']}; bad/requests: {result['counts']}")
+        event = result["event"]
+        if event:
+            print(f"   request {event['request']}: {event['action'].upper()} after {event['at']} canary requests: "
+                  f"{event['reason']}")
+        else:
+            print("   no rollback: the canary was not clearly worse")
+        print(f"   canary requests after the rollback: {result['canary_after_rollback']}")
+        print(f"   flag now: {result['flag']}")
+        save_json(f"ep27-simulate-{args.canary}.json", result)
+        return
+    budget.guard()
+    print(f"== live: {args.requests} real questions, {args.percent}% to canary {args.canary}, stable "
+          f"{prompts.STABLE}", flush=True)
+    result = release.live(store, args.requests, args.percent, canary=args.canary)
+    for answer in result["answers"]:
+        if answer["bad"]:
+            print(f"   BAD {answer['version']} {answer['id']} {answer['user']}: made-up {answer['made_up']}"
+                  f"{', no citation' if answer['uncited'] else ''}{', bad JSON' if answer['bad_format'] else ''} "
+                  f"| {answer['answer'][:110]}")
+    for version, (requests, bad, ms) in result["counts"].items():
+        if requests:
+            print(f"   {version}: {requests} requests, {bad} bad ({bad / requests:.0%}), mean {ms / requests:.0f} ms")
+    for event in result["events"]:
+        print(f"   {event['action'].upper()} at request {event['request']} ({event['at']} canary requests): "
+              f"{event.get('reason', '')}")
+    if not result["events"]:
+        print("   no rollback")
+    cost = sum(answer["cost"] for answer in result["answers"])
+    print(f"   flag now: state {result['flag']['state']}, percent {result['flag']['percent']}   ${cost:.4f}")
+    save_json(f"ep27-live-{args.canary}.json", result)
+
+
 @contextmanager
 def saga_graph(args):
     import saga
@@ -2292,6 +2375,15 @@ def main():
     twentysix.add_argument("--agent", default="v2", choices=["v1", "v2"], help="eval: the agent's prompt version")
     twentysix.add_argument("--prompt", help="gate: the desk prompt version to check (default: prompts.STABLE)")
     twentysix.set_defaults(func=ep26, real=False)
+
+    twentyseven = commands.add_parser("ep27", help="prompt versions + labels, a Redis flag, a 5% canary, auto rollback")
+    twentyseven.add_argument("mode", choices=["registry", "langfuse", "flag", "simulate", "live"])
+    twentyseven.add_argument("--canary", default="v6", help="the prompt version to roll out")
+    twentyseven.add_argument("--percent", type=int, default=5, help="share of travellers on the canary")
+    twentyseven.add_argument("--requests", type=int, default=4000)
+    twentyseven.add_argument("--stable-bad", type=float, default=0.03, help="simulate: the mock stable's bad rate")
+    twentyseven.add_argument("--canary-bad", type=float, default=0.25, help="simulate: the mock canary's bad rate")
+    twentyseven.set_defaults(func=ep27, real=False)
 
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")
