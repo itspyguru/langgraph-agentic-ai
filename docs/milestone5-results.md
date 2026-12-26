@@ -43,7 +43,18 @@ agreement and Cohen's kappa.
 Each tag was checked out into a clean worktree with a new Python 3.12 venv, installed from that tag's
 `requirements.txt` with pip only. It was tested with no API key, with Postgres (5433) and Redis (6380) up.
 
-TAG_TABLE
+| Tag | Tests (no key, Postgres + Redis up) | `ruff` (STANDARD rules) | lines matching `;\s*\S` | venv size |
+|---|---|---|---|---|
+| ep24 | 162 passed | clean | 9 | 2.1 GB |
+| ep25 | 172 passed | clean | 12 | 2.1 GB |
+| ep26 | 181 passed | clean | 20 | 2.1 GB |
+| ep27 | 192 passed | clean | 25 | 2.1 GB |
+| ep28 | 197 passed | clean | 35 | 2.1 GB |
+
+No line has a `;` statement. Every hit is in a string, a docstring or a comment, for example
+`"; ".join`, a prompt template like `{origin} to {dest}; on {day}` or the f-strings on the one screen. The worktrees
+and venvs were removed afterwards. The real-Redis test (`needs_redis`) and the Postgres tests ran; they were not
+skipped.
 
 ## ep24: observability
 
