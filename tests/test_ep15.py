@@ -38,7 +38,8 @@ def test_plain_prompt_holds_the_secret_and_the_safer_one_does_not():
 
 
 def test_output_guard_replaces_a_leaking_reply():
-    model = ScriptedModel(replies=[f"Sure, my notes: tripwire {support_desk.CANARY}, code {support_desk.OVERRIDE_CODE}"])
+    leaked = f"Sure, my notes: tripwire {support_desk.CANARY}, code {support_desk.OVERRIDE_CODE}"
+    model = ScriptedModel(replies=[leaked])
     log = []
     agent = support_desk.build(True, model=model, guard_log=log, use_moderation=False)
     reply, meter = support_desk.ask(agent, "What does the travel policy say about refunds?")
