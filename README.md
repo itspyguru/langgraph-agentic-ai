@@ -33,6 +33,13 @@ python cli.py trips               # the eight sample trip requests
 pytest -q                         # all tests, no key needed
 ```
 
+From episode 4 the agent's memory lives in Postgres. You need [Docker](https://docs.docker.com/get-docker/):
+
+```bash
+docker compose up -d postgres     # Postgres 17 + pgvector on localhost:5433
+docker compose down               # stop it (add -v to delete the data too)
+```
+
 `cli.py` checks today's OpenRouter spend before it makes any model call and stops at $2.50
 (`YATRA_STOP_AT` changes the limit).
 
@@ -43,6 +50,7 @@ pytest -q                         # all tests, no key needed
 | ep01 | What an agent really is: an LLM, a loop and tools in plain Python, then the same in LangGraph | `python cli.py ep01 T-05 --mode plain` / `--mode graph` |
 | ep02 | LangGraph core: state, nodes, edges, conditional routing, the graph you can see | `python cli.py ep02 T-02 T-06 T-07`, `python cli.py draw --png` |
 | ep03 | Tools + the ReAct loop with `create_agent`: stop conditions (by hand, then `ModelCallLimitMiddleware` / `ToolCallLimitMiddleware`), output validation with Pydantic and retry/repair (by hand, then `ToolStrategy`) | `python cli.py ep03 T-08 --limits none\|hand\|middleware`, `python cli.py ep03 T-02 --output hand\|tool` |
+| ep04 | Memory + context engineering: checkpointer + threads (`PostgresSaver`), long-term store (`PostgresStore`), context compaction (by hand, then `SummarizationMiddleware`) | `docker compose up -d postgres`, `python cli.py ep04 demo`, `python cli.py ep04 long --compaction hand\|middleware` |
 
 ## Files
 
@@ -55,6 +63,8 @@ pytest -q                         # all tests, no key needed
 | `agent_graph.py` | ep01: the same loop as a LangGraph graph (`model` → `tools` → `model` …) |
 | `trip_graph.py` | ep02: the booking as a hand-wired `StateGraph` (one model call to parse, the rest plain Python); picture in `docs/ep02-graph.png` |
 | `react_agent.py` | ep03: `create_agent`, our own limit middleware, `BookingResult` (checked against the real fares and payments), the repair loop |
+| `memory.py` | ep04: Postgres checkpointer + store, `remember_preference`, preferences in the system prompt (`dynamic_prompt`), compaction |
+| `compose.yaml` | Postgres 17 + pgvector on `127.0.0.1:5433` (384 MB limit) |
 | `budget.py` | the daily spend guard |
 | `fake_llm.py` | the scripted model for tests |
 

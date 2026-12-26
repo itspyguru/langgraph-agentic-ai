@@ -6,6 +6,10 @@
     python cli.py ep02 T-01 T-06            the booking as a graph we wire by hand
     python cli.py draw                      save the ep02 graph as docs/ep02-graph.mmd (+ .png)
     python cli.py ep03 T-08 --limits hand   ReAct with create_agent, stop conditions, validated output
+    docker compose up -d postgres           (ep04 on: Postgres for memory)
+    python cli.py ep04 demo                 memory in a thread, preferences across threads
+    python cli.py ep04 chat t1 TR-02 "hi"   one turn in thread t1 (run it again: it remembers)
+    python cli.py ep04 long --compaction hand   a long chat that gets compacted
 """
 import argparse
 import time
@@ -71,6 +75,68 @@ def ep03(args):
         print(f"   {seconds:.1f} s, ${meter.cost:.5f}")
 
 
+DEMO_TURNS = [
+    ("A", "Please remember for all my trips: I always want an aisle seat, and I never fly Garuda Wings."),
+    ("A", "Find me Delhi to Mumbai flights on 10 Feb, evening."),
+    ("A", "Book the cheapest one that fits what I told you."),
+    ("B", "Which airline do I avoid, and what seat do I like?"),
+    ("B", "Which flight did you book for me a minute ago?"),
+]
+LONG_TURNS = [
+    "What is the cheapest saver fare from Delhi to Mumbai on 9 Feb?",
+    "And on 10 Feb?",
+    "And Mumbai to Bengaluru on 11 Feb?",
+    "What about Bengaluru to Delhi on 12 Feb?",
+    "Is the 9 Feb Delhi-Mumbai saver allowed for me under the policy?",
+    "Remind me: which of those days was cheapest for Delhi to Mumbai, and what was the fare?",
+]
+
+
+def memory_turns(args, turns, traveller_id):
+    import memory
+    meter = llm_meter()
+    run_id = time.strftime("%H%M%S")
+    with memory.postgres_memory() as (checkpointer, store):
+        agent = memory.build_agent(checkpointer, store, args.compaction)
+        for thread, text in turns:
+            thread_id = f"{args.command_name}-{thread}-{run_id}"
+            start = time.perf_counter()
+            calls_before = meter.calls
+            cost_before = meter.cost
+            reply, size = memory.say(agent, thread_id, traveller_id, text, meter)
+            seconds = time.perf_counter() - start
+            print(f"\n[{thread_id}] you: {text}")
+            print(f"   desk: {reply}")
+            print(f"   {size} messages in the thread, {meter.calls - calls_before} model calls,"
+                  f" {seconds:.1f} s, ${meter.cost - cost_before:.5f}")
+        print(f"\n   saved preferences for {traveller_id}: {memory.saved_preferences(store, traveller_id)}")
+        last_thread = f"{args.command_name}-{turns[-1][0]}-{run_id}"
+        history = list(agent.get_state_history({"configurable": {"thread_id": last_thread}}))
+        print(f"   checkpoints saved for {last_thread}: {len(history)}")
+    print(f"   total: {meter.calls} model calls, {meter.tokens_in} in / {meter.tokens_out} out, ${meter.cost:.5f}")
+
+
+def llm_meter():
+    import llm
+    return llm.CostMeter()
+
+
+def ep04(args):
+    import memory
+    if args.mode == "demo":
+        args.command_name = "demo"
+        memory_turns(args, DEMO_TURNS, "TR-02")
+    elif args.mode == "long":
+        args.command_name = f"long-{args.compaction}"
+        memory_turns(args, [("A", text) for text in LONG_TURNS], "TR-02")
+    else:
+        meter = llm_meter()
+        with memory.postgres_memory() as (checkpointer, store):
+            agent = memory.build_agent(checkpointer, store, args.compaction)
+            reply, size = memory.say(agent, args.thread, args.traveller, args.text, meter)
+        print(f"{reply}\n   {size} messages in thread {args.thread}, ${meter.cost:.5f}")
+
+
 def draw(args):
     import trip_graph
     picture = trip_graph.graph.get_graph()
@@ -102,6 +168,18 @@ def main():
     three.add_argument("--output", choices=["hand", "tool"], default="tool",
                        help="hand: our JSON + repair loop. tool: response_format=ToolStrategy")
     three.set_defaults(func=ep03, real=True)
+
+    four = commands.add_parser("ep04", help="memory: checkpointer, threads, store, compaction")
+    four_modes = four.add_subparsers(dest="mode", required=True)
+    four_demo = four_modes.add_parser("demo")
+    four_long = four_modes.add_parser("long")
+    four_chat = four_modes.add_parser("chat")
+    four_chat.add_argument("thread")
+    four_chat.add_argument("traveller")
+    four_chat.add_argument("text")
+    for sub in (four_demo, four_long, four_chat):
+        sub.add_argument("--compaction", choices=["none", "hand", "middleware"], default="hand")
+    four.set_defaults(func=ep04, real=True)
 
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")
