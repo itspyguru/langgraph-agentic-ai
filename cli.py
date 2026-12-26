@@ -20,6 +20,10 @@
     python cli.py ep06 agent T-05           the agent gets flight search from our MCP server
     python cli.py ep06 agent T-05 --transport stdio    the same server, started as a subprocess
     python cli.py ep06 agent T-09 --time    plus a third-party MCP server (mcp-server-time, via uvx)
+    python cli.py ep07 orchestrate T-10     an orchestrator and two specialist subagents
+    python a2a_policy.py                    (ep07: the policy desk as an A2A service, second terminal)
+    python cli.py ep07 orchestrate T-10 --policy a2a   policy questions go over A2A
+    python cli.py ep07 handoff T-05         the front desk hands the chat to the booking desk
 """
 import argparse
 import time
@@ -245,6 +249,29 @@ def ep06(args):
     print(f"   {seconds:.1f} s, ${meter.cost:.5f}")
 
 
+def ep07(args):
+    import multi_agent
+    meter = llm_meter()
+    config = {"callbacks": [meter], "recursion_limit": 100}
+    request = args.text or TRIPS[args.trip]["text"]
+    print(f"\n== {args.mode} ({args.policy} policy desk): {request}")
+    start = time.perf_counter()
+    if args.mode == "orchestrate":
+        ask_policy = None
+        if args.policy == "a2a":
+            import a2a_policy
+            ask_policy = a2a_policy.ask_blocking
+        agent = multi_agent.make_orchestrator(ask_policy=ask_policy)
+    else:
+        agent = multi_agent.make_handoff_graph()
+    state = agent.invoke({"messages": [("user", request)]}, config=config)
+    seconds = time.perf_counter() - start
+    print(f"\n{state['messages'][-1].content}\n")
+    print(f"   top-level tool calls: {multi_agent.tool_calls_in(state['messages'])}")
+    print(f"   {meter.calls} model calls (all agents in this process), {meter.tokens_in} in / {meter.tokens_out} out")
+    print(f"   {seconds:.1f} s, ${meter.cost:.5f}")
+
+
 def draw(args):
     import trip_graph
     picture = trip_graph.graph.get_graph()
@@ -315,6 +342,13 @@ def main():
     for sub in (six_inspect, six_agent):
         sub.add_argument("--transport", choices=["http", "stdio", "memory"], default="http")
     six.set_defaults(func=ep06)
+
+    seven = commands.add_parser("ep07", help="multi-agent: subagents, handoffs, A2A")
+    seven.add_argument("mode", choices=["orchestrate", "handoff"])
+    seven.add_argument("trip", nargs="?", choices=TRIPS, default="T-10")
+    seven.add_argument("--text", help="your own request instead of a sample trip")
+    seven.add_argument("--policy", choices=["local", "a2a"], default="local")
+    seven.set_defaults(func=ep07, real=True)
 
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")

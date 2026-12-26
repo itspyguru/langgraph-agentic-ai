@@ -29,7 +29,7 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env              # then paste your key into .env
-python cli.py trips               # the nine sample trip requests
+python cli.py trips               # the ten sample trip requests
 pytest -q                         # all tests, no key needed
 ```
 
@@ -56,12 +56,13 @@ Episode 6's third-party MCP server (`mcp-server-time`) is started with `uvx`, wh
 | ep04 | Memory + context engineering: checkpointer + threads (`PostgresSaver`), long-term store (`PostgresStore`), context compaction (by hand, then `SummarizationMiddleware`) | `docker compose up -d postgres`, `python cli.py ep04 demo`, `python cli.py ep04 long --compaction hand\|middleware` |
 | ep05 | Streaming + human in the loop: `interrupt()` + `Command(resume=)` to approve / edit / reject a booking before payment, the double-hold bug and the idempotency key that fixes it, `HumanInTheLoopMiddleware` | `python cli.py ep05 book T-05 --decision ask`, `--pause` then `python cli.py ep05 resume <thread>`, `--naive` |
 | ep06 | MCP: our own flight-search server (FastMCP), a client, the agent using it through `langchain.mcp.MCPAdapter`, then a third-party server (`mcp-server-time`) | `python mcp_server.py --http`, then `python cli.py ep06 inspect`, `python cli.py ep06 agent T-05 [--transport stdio]`, `python cli.py ep06 agent T-09 --time` |
+| ep07 | Multi-agent: orchestrator-worker with subagents, a handoff with `Command(graph=Command.PARENT)`, and A2A between two agents with `a2a-sdk` | `python cli.py ep07 orchestrate T-10`, `python a2a_policy.py` then `python cli.py ep07 orchestrate T-10 --policy a2a`, `python cli.py ep07 handoff T-05` |
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `data/seed.json` | 123 flights on 10 routes (9–12 Feb 2027, plus three short-notice Delhi–Mumbai flights on 5 Feb), 6 travellers, 5 travel policies, 9 sample trips (`scripts/make_seed.py` writes it) |
+| `data/seed.json` | 123 flights on 10 routes (9–12 Feb 2027, plus three short-notice Delhi–Mumbai flights on 5 Feb), 6 travellers, 5 travel policies, 10 sample trips (`scripts/make_seed.py` writes it) |
 | `tools.py` | the fake flight search, traveller lookup, policy check, seat hold, payment and email |
 | `llm.py` | `chat()` (plain OpenAI SDK), `make_model()` (the same model for LangChain), `CostMeter` |
 | `agent_plain.py` | ep01: the agent loop by hand, with hand-written tool schemas |
@@ -74,6 +75,8 @@ Episode 6's third-party MCP server (`mcp-server-time`) is started with `uvx`, wh
 | `booking_flow.py` | ep05: the booking graph with `interrupt()`, edit/reject routes, streaming (`updates` + `custom` + `messages`), and the HITL-middleware agent |
 | `mcp_server.py` | ep06: FastMCP server: `search_flights`, `flight_details`, the `yatradesk://policies` resource (stdio, or HTTP on `127.0.0.1:8811`) |
 | `mcp_agent.py` | ep06: a plain FastMCP client, and the agent with MCP tools (HTTP, stdio, in-process, plus the time server) |
+| `multi_agent.py` | ep07: booking and policy specialists, the orchestrator that calls them as tools, the front desk → booking desk handoff graph |
+| `a2a_policy.py` | ep07: the policy specialist as an A2A server (agent card + JSON-RPC on `127.0.0.1:8812`) and the client call |
 | `budget.py` | the daily spend guard |
 | `fake_llm.py` | the scripted model for tests |
 

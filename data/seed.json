@@ -3453,6 +3453,11 @@
       "id": "T-09",
       "traveller": "TR-03",
       "text": "Ananya (TR-03): Mumbai to Delhi on 11 Feb, business, the 06:10 one. Her London client asks: what time will it be in London when she lands?"
+    },
+    {
+      "id": "T-10",
+      "traveller": "TR-05",
+      "text": "Two trips: Kavya (TR-05) Chennai to Goa on 9 Feb, and Aarav (TR-02) Delhi to Mumbai on 9 Feb, evening. Also, can either of them expense airport lounge access?"
     }
   ]
 }
