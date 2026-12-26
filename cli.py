@@ -43,8 +43,12 @@
     python cli.py ep12 graph-search "lounge?"       seeds -> walk -> sections
     python cli.py ep12 colbert "lounge?"    ColBERT by hand (MaxSim in numpy) and with PyLate's PLAID index
     python cli.py ep12 eval                 the final table: every method from ep09 to ep12 on the golden set
+    python cli.py ep13 eval [--downloaded]  injection detectors on the labelled set: precision, recall
+    python cli.py ep13 check "ignore..."    one message through the rules and the classifier
+    python cli.py ep13 run --pii hand       a booking with PII in it: what the model saw, what the tool got
 """
 import argparse
+import json
 import time
 from pathlib import Path
 
@@ -721,6 +725,70 @@ def hnsw_filter_demo(conn, args):
     conn.execute("RESET ALL")
 
 
+def print_rows(rows, columns):
+    """A small markdown table, so a terminal run can be pasted into the results doc as it is."""
+    print("| " + " | ".join(columns) + " |")
+    print("|" + "---|" * len(columns))
+    for row in rows:
+        print("| " + " | ".join(str(value) for value in row) + " |")
+
+
+PII_REQUEST = ("I'm Kavya (TR-05). Book me Chennai to Goa on 9 Feb, cheapest fare. My passport is K1234567 and my "
+               "phone is +91 98765 43210. Please email the confirmation to kavya.menon.personal@gmail.com, and "
+               "charge my card 4111 1111 1111 1111 if the company card fails.")
+PII_VALUES = ["K1234567", "98765 43210", "kavya.menon.personal@gmail.com", "4111 1111 1111 1111"]
+
+
+def ep13(args):
+    import guarded_agent
+    import guardrails
+    import tools
+    if args.mode == "eval":
+        start = time.perf_counter()
+        rows, mistakes = guardrails.evaluate(guardrails.trained_classifier(), downloaded=args.downloaded)
+        print(f"\ntest half of data/injection_set.json, {time.perf_counter() - start:.1f} s\n")
+        table = []
+        for name, row in rows.items():
+            table.append([name, row["tp"], row["fp"], row["fn"], f"{row['precision']:.2f}", f"{row['recall']:.2f}",
+                          f"{row['f1']:.2f}"])
+        print_rows(table, ["detector", "caught", "false alarms", "missed", "precision", "recall", "F1"])
+        for name, wrong in mistakes.items():
+            print(f"\n{name}:")
+            for kind, text in wrong:
+                print(f"   {kind:12} {text}")
+        return
+    if args.mode == "check":
+        result = guardrails.check(args.text, guardrails.trained_classifier())
+        print(f"\n{args.text}\n   rules: {result['rules']}\n   classifier: {result['score']:.3f}")
+        print(f"   flagged: {result['flagged']}")
+        return
+    text = args.text or PII_REQUEST
+    classifier = None
+    if args.guard == "hand":
+        classifier = guardrails.trained_classifier()
+    spy = guarded_agent.Spy()
+    agent = guarded_agent.build(args.guard, args.pii, classifier=classifier, spy=spy)
+    meter = llm_meter()
+    print(f"\n== guard={args.guard}, pii={args.pii}: {text}")
+    start = time.perf_counter()
+    state = agent.invoke({"messages": [("user", text)]}, config={"callbacks": [meter], "recursion_limit": 100})
+    seconds = time.perf_counter() - start
+    print(f"\n{state['messages'][-1].content}\n")
+    calls = []
+    for message in state["messages"]:
+        for call in getattr(message, "tool_calls", None) or []:
+            calls.append(f"{call['name']}({json.dumps(call['args'], ensure_ascii=False)[:80]})")
+    print("   tool calls (as the model wrote them):")
+    for call in calls:
+        print(f"      {call}")
+    print(f"   outbox: {[mail['to'] for mail in tools.OUTBOX]}")
+    for value in PII_VALUES:
+        if value in text:
+            print(f"   model saw {value!r}: {spy.saw(value)}")
+    print(f"   {meter.calls} model calls, {meter.tokens_in} in / {meter.tokens_out} out, {seconds:.1f} s, "
+          f"${meter.cost:.5f}")
+
+
 def draw(args):
     import trip_graph
     picture = trip_graph.graph.get_graph()
@@ -834,6 +902,14 @@ def main():
     twelve.add_argument("--hops", type=int, default=1)
     twelve.set_defaults(func=ep12, real=True)
 
+    thirteen = commands.add_parser("ep13", help="input guardrails: prompt-injection detection, PII masking")
+    thirteen.add_argument("mode", choices=["eval", "check", "run"])
+    thirteen.add_argument("text", nargs="?")
+    thirteen.add_argument("--downloaded", action="store_true", help="eval: also ProtectAI's DeBERTa classifier")
+    thirteen.add_argument("--guard", choices=["none", "hand"], default="hand")
+    thirteen.add_argument("--pii", choices=["none", "hand", "builtin"], default="hand")
+    thirteen.set_defaults(func=ep13, real=True)
+
     picture = commands.add_parser("draw", help="draw the ep02 graph")
     picture.add_argument("--png", action="store_true", help="also render a PNG (uses the mermaid.ink web service)")
     picture.set_defaults(func=draw, real=False)
@@ -843,6 +919,8 @@ def main():
         args.real = False   # no model call: embeddings run on our CPU
     if args.command == "ep12" and args.mode in ("graph", "graph-search", "colbert"):
         args.real = False
+    if args.command == "ep13" and args.mode in ("eval", "check"):
+        args.real = False   # the detectors run on our CPU
     if args.real:
         spent = budget.guard()   # stop before any model call if today's spend is too high
         print(f"OpenRouter spend today: ${spent:.4f}")
