@@ -84,7 +84,7 @@ h3 { margin: 0 0 14px; font-size: 12.5px; letter-spacing: .08em; text-transform:
 .fare.none { color: #b5aea7; text-decoration: line-through; }
 .fare.picked { background: var(--red); color: #fff; font-weight: 600; }
 .flight.picked { border-color: var(--red); box-shadow: 0 0 0 4px var(--red-soft); transform: translateY(-2px); }
-.flight .tag { display: none; font-size: 12px; font-weight: 700; color: var(--red); text-transform: uppercase; letter-spacing: .06em; }
+.flight .tag { display: none; font-size: 13px; font-weight: 700; color: var(--red); }
 .flight.picked .tag { display: inline; }
 
 /* approval */

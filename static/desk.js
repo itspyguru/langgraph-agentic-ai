@@ -195,6 +195,7 @@ $("ask-form").onsubmit = async (event) => {
     body.innerHTML = `<div class="blocked"><div class="shield">!</div>
       <div><div class="big">Blocked by the input guard</div>
       <div class="muted">The model never saw this message. Rule <code>${data.blocked.join(", ")}</code> · HTTP 400 · $0 · ${took} ms</div></div></div>`;
+    $("ask-thread").scrollTop = $("ask-thread").scrollHeight;
     return;
   }
   const chips = data.sources.map((id) => `<button class="chip" data-id="${id}">${id}</button>`).join("");
