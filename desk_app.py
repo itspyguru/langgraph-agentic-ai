@@ -27,6 +27,7 @@ import re
 import threading
 import time
 from collections import Counter, defaultdict, deque
+from pathlib import Path
 
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import SpanProcessor, TracerProvider
@@ -328,3 +329,20 @@ async def desk_canary(body: dict):
     release.start_canary(layers().store, prompts.STABLE, body["canary"], int(body.get("percent", 5)))
     layers().events.clear()
     return layers().store.hgetall(release.FLAG)
+
+
+@app.get("/desk/source/{section_id:path}")
+async def desk_source(section_id: str):
+    """One policy section, so the page can open a source when the traveller clicks it."""
+    section = llm_evals.sections().get(section_id)
+    if section is None:
+        from fastapi import HTTPException
+        raise HTTPException(404, f"no section {section_id}")
+    return {"id": section_id, "title": llm_evals.titles()[section_id.split("#")[0]],
+            "heading": section.heading, "text": section.text}
+
+
+# the page: plain HTML + JS in static/, mounted last so every API route above wins
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+
+app.mount("/", StaticFiles(directory=Path(__file__).parent / "static", html=True), name="page")

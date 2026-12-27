@@ -25,3 +25,4 @@
 !gateway.py
 !data/policies/
 !data/answer_golden.json
+!static/

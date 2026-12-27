@@ -20,6 +20,8 @@ COPY --chown=root:root desk_app.py guardrails.py kb.py llm_cache.py docs_parse.p
      observability.py gateway.py ./
 COPY --chown=root:root data/seed.json data/answer_golden.json data/
 COPY --chown=root:root data/policies data/policies
+# the page the desk serves at / (HTML, CSS, JS, two font files)
+COPY --chown=root:root static static
 USER yatra
 EXPOSE 8000
 HEALTHCHECK --interval=5s --timeout=3s --start-period=10s --retries=3 \
