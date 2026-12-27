@@ -51,6 +51,16 @@ async function checkHealth() {
   $("health").classList.toggle("ok", ready);
 }
 
+// Enter sends, Shift+Enter makes a new line (like every chat app)
+document.querySelectorAll(".composer textarea").forEach((box) => {
+  box.onkeydown = (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      box.form.requestSubmit();
+    }
+  };
+});
+
 // ---------- 1. booking ----------
 
 const STEP_TEXT = {
