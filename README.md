@@ -14,6 +14,21 @@ Every episode has a git tag, so you can check out the code exactly as it stood a
 git checkout ep01
 ```
 
+## See the finished app first
+
+Episode 1 opens on the finished YatraDesk, and you can run it yourself (Docker needed):
+
+```bash
+git checkout ep28
+cp .env.example .env                        # add your OpenRouter key
+YATRA_MOCK=0 docker compose --profile capstone up -d --build   # 0 = the real model, about $0.002 a booking
+```
+
+Then open <http://localhost:8850>. The page has three tabs: **Book a trip** (the agent picks a fare, waits for your
+approval, pays and emails), **Ask the policy** (answers with their sources, and a prompt injection blocked by the input
+guard) and **Live** (requests per second, cost, cache hits, and a bad canary prompt rolled back by itself under load:
+restart the desk with the default `YATRA_MOCK=1`, a $0 mock model, then run `python cli.py ep28 load --rate 100 --seconds 30`).
+
 ## Model
 
 Claude Haiku 5.5 (`anthropic/claude-haiku-5.5`) through [OpenRouter](https://openrouter.ai), at $0.10 per million
@@ -86,7 +101,7 @@ traces kept in memory.
 | ep25 | LLM evals for the policy desk's answers: a 20-question golden set (sources frozen, a reference answer, must-have facts, 4 questions the sources can't answer), a $0 fact check in code, LLM-as-judge with a rubric (1–5, pass, failure type) and pairwise in both orders (to catch position bias), faithfulness (claims supported by the sources) and answer relevance (made-up questions vs the real one, by embedding), both by hand; error analysis by failure type; prompt versions v1–v3 compared; calibration: confidence buckets, ECE, "say I'm not sure" thresholds, the judge's own consistency, and the judge against a person's labels | `python cli.py ep25 eval [--versions v1 v2 v3]`, `python cli.py ep25 errors`, `python cli.py ep25 pairwise --versions v1 v3`, `python cli.py ep25 calibrate` |
 | ep26 | Agent evals for the booking agent, in code: the outcome against a reference worked out in plain Python, the real effects (payments and emails read from our records), the trajectory (the expected tools in order, none forbidden) and every tool call's arguments; synthetic cases (code picks the trips and the right answers, Haiku writes the messages, messages that lost a fact are thrown away); the eval found the agent paying for trips that need a manager's approval and booking economy when business was refused, so agent prompt v2 adds two rules; a regression gate (5 checks, thresholds in git, exit 1 = "don't ship") and a GitHub Actions workflow that runs it on every pull request that touches a prompt or the agent | `python cli.py ep26 synth`, `python cli.py ep26 eval [--cases all] [--agent v1\|v2]`, `python cli.py ep26 gate [--prompt v5]` |
 | ep27 | Prompt versioning + canary releases: numbered versions that never change and labels that point at them (`production`, `canary`), by hand in Redis, then Langfuse prompt management (`create_prompt`, `get_prompt(label=)`, `update_prompt(new_labels=)`); a feature flag in Redis (stable, canary, percent, state) with sticky buckets from a hash of the traveller's id; online checks (bad JSON, a number that is not in the sources and can't be worked out from them, no citation); a watcher that rolls a canary back by itself (at least 20 requests, 10 points worse, one-sided two-proportion z-test); a $0 simulation at 5%, and live canaries on real Haiku (v5, the gate's 3/5 failure, rolled back; v6, a cheaper one-sentence prompt) | `docker compose up -d redis`, `python cli.py ep27 registry`, `python cli.py ep27 langfuse`, `python cli.py ep27 simulate [--canary-bad 0.08]`, `python cli.py ep27 live --canary v5 --percent 25 --requests 120` |
-| ep28 | Capstone: the whole YatraDesk under load, every layer on one screen. One request path (`desk_app.py`): input guard (ep13) → exact cache per prompt version in Redis (ep19) → bulkhead with 429 + Retry-After (ep21) → BM25 over the policy sections → prompt version from the flag (ep27) → the model gateway (ep18) or a $0 mock → online checks + the watcher (ep27) → one OpenTelemetry span (ep24, Langfuse Cloud if keyed); `/desk/feedback`, `/desk/metrics`; the same image as ep22 next to Postgres and Redis (compose profile `capstone`); open-loop load at 100 and 400 req/s with a bad 5% canary rolled back mid-load; a real-model pass through the same container; the Cloud Run steps written down, not run ([`docs/deploy-cloud-run.md`](docs/deploy-cloud-run.md)) | `docker compose --profile capstone up -d --build`, `python cli.py ep28 load --rate 100 --seconds 30`, `python cli.py ep28 screen`, `python cli.py ep28 stats`, `YATRA_MOCK=0 docker compose --profile capstone up -d desk` then `python cli.py ep28 live --requests 30 --canary v5 --percent 25` |
+| ep28 | Capstone: the whole YatraDesk under load, every layer on one screen. One request path (`desk_app.py`): input guard (ep13) → exact cache per prompt version in Redis (ep19) → bulkhead with 429 + Retry-After (ep21) → BM25 over the policy sections → prompt version from the flag (ep27) → the model gateway (ep18) or a $0 mock → online checks + the watcher (ep27) → one OpenTelemetry span (ep24, Langfuse Cloud if keyed); `/desk/feedback`, `/desk/metrics`; the same image as ep22 next to Postgres and Redis (compose profile `capstone`); open-loop load at 100 and 400 req/s with a bad 5% canary rolled back mid-load; a real-model pass through the same container; the web page (`static/`) at `http://localhost:8850` with the booking chat, the policy desk and the live dashboard; the Cloud Run steps written down, not run ([`docs/deploy-cloud-run.md`](docs/deploy-cloud-run.md)) | `docker compose --profile capstone up -d --build`, `python cli.py ep28 load --rate 100 --seconds 30`, `python cli.py ep28 screen`, `python cli.py ep28 stats`, `YATRA_MOCK=0 docker compose --profile capstone up -d desk` then `python cli.py ep28 live --requests 30 --canary v5 --percent 25` |
 
 Real runs, timings, costs and API notes for episodes 1–7: [`docs/milestone1-results.md`](docs/milestone1-results.md),
 for episodes 8–12 (with every metric table): [`docs/milestone2-results.md`](docs/milestone2-results.md),
@@ -158,6 +173,7 @@ and for episodes 24–28 (traces, evals, the gate, the canary, the capstone unde
 | `service.py` | ep22: the deployed API: ep21's app + `/bookings` on a `PostgresSaver`, drained on shutdown |
 | `Dockerfile`, `.dockerignore`, `requirements-app.txt` | ep22: the image: two stages, non-root, no torch, only the files it needs (ep28 adds the capstone's files: 379 MB → 509 MB) |
 | `desk_app.py` | ep28: the capstone: every layer on the `/desk/ask` path, `/desk/feedback`, `/desk/metrics`, `/desk/canary` |
+| `static/` | ep28: the web page (`index.html`, `desk.css`, `desk.js`, Geist fonts), served by `desk_app.py` at `/` |
 | `capstone.py` | ep28: the traffic (golden questions, paraphrases, PNRs, 1 in 20 injections), the load run, the one screen |
 | `docs/deploy-cloud-run.md` | ep28: the Cloud Run deploy steps (not run) |
 | `saga.py` | ep23: the booking saga as a graph (error handlers → compensate) and in the Functional API, the in-memory and Postgres ledgers, the crash |
