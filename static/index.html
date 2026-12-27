@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YatraDesk</title>
+  <link rel="stylesheet" href="desk.css">
+</head>
+<body>
+  <aside class="side">
+    <div class="brand"><span class="mark">✈</span><div>YatraDesk<small>company travel desk</small></div></div>
+    <nav>
+      <button class="tab on" data-view="book"><span>✈</span> Book a trip</button>
+      <button class="tab" data-view="policy"><span>§</span> Policy desk</button>
+      <button class="tab" data-view="live"><span>◉</span> Live dashboard</button>
+    </nav>
+    <div class="health" id="health">
+      <h4>System</h4>
+      <div data-part="desk"><i></i> Desk API</div>
+      <div data-part="postgres"><i></i> Postgres</div>
+      <div data-part="redis"><i></i> Redis</div>
+    </div>
+  </aside>
+
+  <!-- 1. booking: the LangGraph flow with a human in the middle -->
+  <main class="view on" id="view-book">
+    <header class="head"><h1>Book a trip</h1><p>Tell the agent who is flying. It searches, checks the policy, holds a seat and asks you before it pays.</p></header>
+    <section class="chat">
+      <div class="thread" id="book-thread">
+        <div class="empty">Try: <em>Kavya (TR-05): Chennai to Goa on 9 Feb, cheapest fare.</em></div>
+      </div>
+      <form class="composer" id="book-form">
+        <textarea id="book-text" rows="1" placeholder="Who is flying, where to, which day?"></textarea>
+        <button>Send</button>
+      </form>
+    </section>
+    <aside class="rail">
+      <h3>Agent run</h3>
+      <ol class="steps" id="steps"><li class="idle">Waiting for a request</li></ol>
+    </aside>
+  </main>
+
+  <!-- 2. policy questions: guard, cache, retrieval, model, sources -->
+  <main class="view" id="view-policy">
+    <header class="head"><h1>Policy desk</h1><p>Ask about the travel policy. Every answer cites the exact sections it read.</p></header>
+    <section class="chat">
+      <div class="thread" id="ask-thread">
+        <div class="empty">Try: <em>Can a staff employee fly business class on a 2 hour flight?</em></div>
+      </div>
+      <form class="composer" id="ask-form">
+        <textarea id="ask-text" rows="1" placeholder="Ask anything about the travel policy"></textarea>
+        <button>Ask</button>
+      </form>
+    </section>
+    <aside class="rail">
+      <h3>Source</h3>
+      <div id="source" class="source"><p class="muted">Click a source under an answer to read the exact section.</p></div>
+    </aside>
+  </main>
+
+  <!-- 3. every layer's numbers, read from /desk/metrics twice a second -->
+  <main class="view" id="view-live">
+    <header class="head"><h1>Live dashboard</h1><p>Every layer of the desk, refreshed twice a second from <code>/desk/metrics</code>.</p></header>
+    <section class="wide">
+      <div class="tiles" id="tiles"></div>
+      <div class="panel"><h3>Requests per second</h3><canvas id="rps" width="2400" height="440"></canvas></div>
+      <div class="canary" id="canary"></div>
+    </section>
+  </main>
+
+  <script src="desk.js"></script>
+</body>
+</html>

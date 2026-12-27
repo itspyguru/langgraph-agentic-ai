@@ -100,7 +100,8 @@ def describe(thread_id):
         status = "done"
     return {"id": thread_id, "status": status, "steps": values.get("steps", []), "next": list(snapshot.next),
             "question": snapshot.interrupts[0].value if snapshot.interrupts else None,
-            "payment": values.get("payment"), "reply": values.get("reply")}
+            "payment": values.get("payment"), "reply": values.get("reply"),
+            "trip": values.get("trip"), "options": values.get("options", []), "choice": values.get("choice")}
 
 
 @app.get("/ready")
