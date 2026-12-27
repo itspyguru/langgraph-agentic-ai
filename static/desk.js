@@ -227,6 +227,11 @@ let last = null;
 async function pollMetrics() {
   if (!$("view-live").classList.contains("on")) return;
   const { data } = await api("GET", "/desk/metrics");
+  if (last && data.uptime < last.uptime) {
+    // the desk restarted: its counters started again from zero, so the chart does too
+    history.length = 0;
+    last = null;
+  }
   if (last) {
     const seconds = (data.uptime - last.uptime) || 1;
     history.push(((data.layers.requests || 0) - (last.layers.requests || 0)) / seconds);
