@@ -73,8 +73,10 @@ def hold_seat(booking, flight_id, fare_class, traveller_id, key=None):
 
 
 def release_hold(hold_id):
+    """Give the seat back, and forget its key: if the same seat is asked for again, that's a new hold."""
     with connect() as conn:
-        conn.execute("UPDATE holds SET released = true WHERE id = %s", (int(hold_id.removeprefix("H-")),))
+        conn.execute("UPDATE holds SET released = true, idem_key = NULL WHERE id = %s",
+                     (int(hold_id.removeprefix("H-")),))
 
 
 def pay_for_hold(hold_id, key=None):
