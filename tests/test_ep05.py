@@ -57,6 +57,15 @@ def test_edit_then_approve(scripted):
 
 
 @needs_postgres
+def test_edit_back_to_the_first_fare_holds_a_new_seat(scripted):
+    state, holds = book(True, [{"action": "edit", "fare_class": "flexi"}, {"action": "edit", "fare_class": "saver"},
+                               {"action": "approve"}])
+    assert [h["released"] for h in holds] == [True, True, False]
+    assert state.values["hold"]["hold_id"] == f"H-{holds[-1]['id']}"   # the seat we pay for is really held
+    assert state.values["payment"]["amount"] == holds[-1]["amount"]
+
+
+@needs_postgres
 def test_reject_releases_and_charges_nothing(scripted):
     state, holds = book(True, [{"action": "reject", "reason": "too early"}])
     assert "payment" not in state.values
