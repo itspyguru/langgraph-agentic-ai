@@ -4,7 +4,7 @@ The code for **pyGuru's course 3**, "Agentic AI with LangGraph, from scratch to 
 **YatraDesk**, grows episode by episode: a company travel desk agent that searches flights, checks the fare against
 the travel policy, holds a seat, pays and emails the traveller.
 
-**Everything is fake on purpose.** The flights, fares and travellers come from `data/seed.json`, a "payment" only adds
+**Everything is fake on purpose** (one optional exception: ep06's `--duffel` calls a real flight API in test mode). The flights, fares and travellers come from `data/seed.json`, a "payment" only adds
 a row to a list and an "email" goes to an outbox in memory. YatraDesk's clock is frozen at 2 Feb 2027, 10:00 IST, so
 every run sees the same "today".
 
@@ -64,7 +64,7 @@ traces kept in memory.
 | ep03 | Tools + the ReAct loop with `create_agent`: stop conditions (by hand, then `ModelCallLimitMiddleware` / `ToolCallLimitMiddleware`), output validation with Pydantic and retry/repair (by hand, then `ToolStrategy`) | `python cli.py ep03 T-08 --limits none\|hand\|middleware`, `python cli.py ep03 T-02 --output hand\|tool` |
 | ep04 | Memory + context engineering: checkpointer + threads (`PostgresSaver`), long-term store (`PostgresStore`), context compaction (by hand, then `SummarizationMiddleware`) | `docker compose up -d postgres`, `python cli.py ep04 demo`, `python cli.py ep04 long --compaction hand\|middleware` |
 | ep05 | Streaming + human in the loop: `interrupt()` + `Command(resume=)` to approve / edit / reject a booking before payment, the double-hold bug and the idempotency key that fixes it, `HumanInTheLoopMiddleware` | `python cli.py ep05 book T-05 --decision ask`, `--pause` then `python cli.py ep05 resume <thread>`, `--naive` |
-| ep06 | MCP: our own flight-search server (FastMCP), a client, the agent using it through `langchain.mcp.MCPAdapter`, then a third-party server (`mcp-server-time`) | `python mcp_server.py --http`, then `python cli.py ep06 inspect`, `python cli.py ep06 agent T-05 [--transport stdio]`, `python cli.py ep06 agent T-09 --time` |
+| ep06 | MCP: our own flight-search server (FastMCP), a client, the agent using it through `langchain.mcp.MCPAdapter`, then a third-party server (`mcp-server-time`), then a real flight API behind MCP (Duffel, test mode) | `python mcp_server.py --http`, then `python cli.py ep06 inspect`, `python cli.py ep06 agent T-05 [--transport stdio]`, `python cli.py ep06 agent T-09 --time`, `python cli.py ep06 agent T-05 --duffel` |
 | ep07 | Multi-agent: orchestrator-worker with subagents, a handoff with `Command(graph=Command.PARENT)`, and A2A between two agents with `a2a-sdk` | `python cli.py ep07 orchestrate T-10`, `python a2a_policy.py` then `python cli.py ep07 orchestrate T-10 --policy a2a`, `python cli.py ep07 handoff T-05` |
 | ep08 | RAG over 39 travel policies (34 markdown, 5 PDF): parsing (headings from font sizes, tables rebuilt as sentences), parent-child chunks, contextual retrieval, `gte-small` embeddings in Postgres + pgvector with an HNSW index, re-index of changed files only, answers with checked citations; ep07's policy desk now searches the library | `python cli.py ep08 index`, `python cli.py ep08 search "..."`, `python cli.py ep08 ask "..."`, `python cli.py ep08 desk "..."`, `python cli.py ep08 explain` |
 | ep09 | Hybrid search inside Postgres: BM25 written by hand in SQL over `tsvector` (Postgres's `ts_rank` has no IDF), vectors, RRF, metadata filters (airline, valid on today's date, `hnsw.iterative_scan`), and a hand-made 40-question golden set scored with recall@5, MRR and nDCG@10 written by hand | `python cli.py ep09 eval`, `python cli.py ep09 search "..." --method bm25\|fts-all\|fts-any\|vector\|hybrid [--no-filters]`, `python cli.py ep09 hnsw-filter`, `python scripts/compare_embedders.py` |
@@ -107,6 +107,7 @@ and for episodes 18–23 (gateway faults, caching costs, load tests, the saga's 
 | `ledger.py` | ep05: holds, payments and emails in Postgres, with idempotency keys (ep23 adds refunds) |
 | `booking_flow.py` | ep05: the booking graph with `interrupt()`, edit/reject routes, streaming (`updates` + `custom` + `messages`), and the HITL-middleware agent |
 | `mcp_server.py` | ep06: FastMCP server: `search_flights`, `flight_details`, the `yatradesk://policies` resource (stdio, or HTTP on `127.0.0.1:8811`) |
+| `duffel_server.py` | ep06: a second MCP server with the same tool names over Duffel's test API: search, hold, pay (optional, needs `DUFFEL_TOKEN`) |
 | `mcp_agent.py` | ep06: a plain FastMCP client, and the agent with MCP tools (HTTP, stdio, in-process, plus the time server) |
 | `multi_agent.py` | ep07: booking and policy specialists, the orchestrator that calls them as tools, the front desk → booking desk handoff graph |
 | `a2a_policy.py` | ep07: the policy specialist as an A2A server (agent card + JSON-RPC on `127.0.0.1:8812`) and the client call |
