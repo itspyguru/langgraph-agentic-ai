@@ -20,6 +20,7 @@
     python cli.py ep06 agent T-05           the agent gets flight search from our MCP server
     python cli.py ep06 agent T-05 --transport stdio    the same server, started as a subprocess
     python cli.py ep06 agent T-09 --time    plus a third-party MCP server (mcp-server-time, via uvx)
+    python cli.py ep06 agent T-05 --duffel  a real flight API behind MCP (Duffel, test mode)
     python cli.py ep07 orchestrate T-10     an orchestrator and two specialist subagents
     python a2a_policy.py                    (ep07: the policy desk as an A2A service, second terminal)
     python cli.py ep07 orchestrate T-10 --policy a2a   policy questions go over A2A
@@ -253,9 +254,11 @@ def ep06(args):
         print(f"== inspecting {target}")
         asyncio.run(mcp_agent.inspect_server(target))
         return
-    print(f"\n== {args.trip} over MCP ({args.transport}, time server: {args.time}): {TRIPS[args.trip]['text']}")
+    request = args.text or TRIPS[args.trip]["text"]
+    server = "duffel, stdio" if args.duffel else args.transport
+    print(f"\n== {args.trip} over MCP ({server}, time server: {args.time}): {request}")
     start = time.perf_counter()
-    reply, calls, meter = asyncio.run(mcp_agent.run(TRIPS[args.trip]["text"], args.transport, args.time))
+    reply, calls, meter = asyncio.run(mcp_agent.run(request, args.transport, args.time, args.duffel))
     seconds = time.perf_counter() - start
     print(f"\n{reply}\n")
     print(f"   tool calls: {calls}")
@@ -674,6 +677,8 @@ def main():
     six_agent = six_modes.add_parser("agent")
     six_agent.add_argument("trip", choices=TRIPS)
     six_agent.add_argument("--time", action="store_true", help="also plug in the mcp-server-time server")
+    six_agent.add_argument("--duffel", action="store_true", help="real flight API: Duffel's test mode (DUFFEL_TOKEN)")
+    six_agent.add_argument("--text", help="your own request instead of the sample one, e.g. with a later date")
     six_agent.set_defaults(real=True)
     for sub in (six_inspect, six_agent):
         sub.add_argument("--transport", choices=["http", "stdio", "memory"], default="http")
